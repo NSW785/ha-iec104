@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -36,7 +36,7 @@ def _entry(port: int = 0) -> MockConfigEntry:
         domain=DOMAIN,
         unique_id=f"port_{port}",
         title=f"IEC 104 server :{port} (CA 1)",
-        data={CONF_PORT: port, CONF_COMMON_ADDRESS: 1},
+        data={CONF_PORT: port, CONF_COMMON_ADDRESS: 1, CONF_HOST: "127.0.0.1"},
     )
 
 
@@ -85,7 +85,11 @@ async def test_diagnostics(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["entry"]["data"] == {CONF_PORT: 0, CONF_COMMON_ADDRESS: 1}
+    assert diag["entry"]["data"] == {
+        CONF_PORT: 0,
+        CONF_COMMON_ADDRESS: 1,
+        CONF_HOST: "127.0.0.1",
+    }
     assert diag["protocol_version"]
     assert diag["server"]["serving"] is True
     assert diag["server"]["groups"] == {"default": {"connections": []}}

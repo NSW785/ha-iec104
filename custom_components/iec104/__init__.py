@@ -8,7 +8,7 @@ protocol stack lives in the Home Assistant independent subpackage
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
@@ -23,6 +23,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bo
     hub = Iec104Hub(
         port=int(entry.data[CONF_PORT]),
         common_address=int(entry.data[CONF_COMMON_ADDRESS]),
+        # Optional bind address; exposed in the options flow in M5.
+        host=entry.data.get(CONF_HOST) or None,
     )
     try:
         await hub.async_start()

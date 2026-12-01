@@ -19,10 +19,13 @@ class Iec104Hub:
     in M3/M4.
     """
 
-    def __init__(self, port: int, common_address: int) -> None:
-        """Create the hub; call :meth:`async_start`."""
+    def __init__(self, port: int, common_address: int, host: str | None = None) -> None:
+        """Create the hub; call :meth:`async_start`.
+
+        ``host`` is the bind address; None listens on all interfaces.
+        """
         self.common_address = common_address
-        self.server = Iec104Server(ServerConfig(port=port), self)
+        self.server = Iec104Server(ServerConfig(port=port, host=host), self)
 
     async def async_start(self) -> None:
         """Start the server. Raises OSError if the port cannot be bound."""

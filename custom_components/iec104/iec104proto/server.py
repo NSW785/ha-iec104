@@ -177,7 +177,11 @@ class Iec104Server:
 
     @property
     def port(self) -> int:
-        """Return the bound port (useful with port 0)."""
+        """Return the bound port (useful with port 0).
+
+        With port 0 and several bind addresses (host None binds IPv4 and
+        IPv6) each socket may get a different port; this returns the first.
+        """
         if self._server is None or not self._server.sockets:
             return self.config.port
         return int(self._server.sockets[0].getsockname()[1])
