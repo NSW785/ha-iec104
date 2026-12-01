@@ -95,7 +95,7 @@ possible.
 |---|---|
 | `__init__.py` | setup/unload entry, create hub, register services |
 | `hub.py` | lifecycle of server and station; StateBridge; CommandBridge |
-| `datapoints.py` | dataclasses + voluptuous schema for a data point; validation |
+| `datapoints.py` | dataclasses + `probatio` schema for a data point (HA ≥ 2026.9 replaced voluptuous with probatio); validation |
 | `store.py` | `DatapointStore` built on `helpers.storage.Store`, with migrations |
 | `converters.py` | entity state ↔ IEC value + quality (scaling, offset, inversion, cover/DP mapping) |
 | `commands.py` | IEC command or setpoint → HA service call (service mapping table) |

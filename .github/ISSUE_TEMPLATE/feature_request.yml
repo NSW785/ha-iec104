@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a new type ID, option or behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: >
+        If it concerns protocol behaviour, please cite the clause of
+        IEC 60870-5-101/-104 or your SCADA system's interoperability list.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

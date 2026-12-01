@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IEC 60870-5-104 Server",
+        "description": "Home Assistant arbeitet als IEC 60870-5-104 Unterstation. Das Leitsystem verbindet sich mit diesem TCP-Port.",
+        "data": {
+          "port": "TCP-Port",
+          "common_address": "Gemeinsame Adresse der ASDU (CA)"
+        },
+        "data_description": {
+          "port": "TCP-Port, auf dem der Server lauscht. Standard nach IEC 60870-5-104 ist 2404.",
+          "common_address": "Stationsadresse, die in allen ASDUs verwendet wird (1-65534)."
+        }
+      }
+    },
+    "error": {
+      "invalid_port": "Der Port muss zwischen 1 und 65535 liegen.",
+      "invalid_common_address": "Die gemeinsame Adresse muss zwischen 1 und 65534 liegen."
+    },
+    "abort": {
+      "already_configured": "Ein Server auf diesem Port ist bereits eingerichtet."
+    }
+  }
+}

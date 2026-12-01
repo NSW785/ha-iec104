@@ -1,0 +1,14 @@
+{
+  "domain": "iec104",
+  "name": "IEC 60870-5-104",
+  "codeowners": ["@RollendeTonne"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/RollendeTonne/ha-iec104",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/RollendeTonne/ha-iec104/issues",
+  "loggers": ["custom_components.iec104"],
+  "requirements": [],
+  "version": "0.0.1"
+}
