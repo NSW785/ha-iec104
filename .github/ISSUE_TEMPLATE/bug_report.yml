@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version and installation type
+      placeholder: 2026.11.3, Home Assistant OS (aarch64)
+    validations:
+      required: true
+  - type: input
+    id: scada
+    attributes:
+      label: SCADA system / IEC 104 client (vendor, product, version)
+  - type: textarea
+    id: telegrams
+    attributes:
+      label: Telegram trace
+      description: >
+        Hex dump or Wireshark capture of the relevant APDUs, if available.
+        Remove anything confidential.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >
+        Debug log (`logger: logs: custom_components.iec104: debug`).
+        Remove anything confidential.
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Attach the integration's diagnostics download.

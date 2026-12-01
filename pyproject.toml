@@ -1,0 +1,77 @@
+[project]
+name = "ha-iec104"
+version = "0.0.1"
+description = "Home Assistant custom integration: IEC 60870-5-104 controlled station"
+license = "MIT"
+requires-python = ">=3.13"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+src = [".", "custom_components/iec104"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",   # pycodestyle, pyflakes
+  "I",             # isort
+  "UP",            # pyupgrade
+  "B",             # bugbear
+  "C4",            # comprehensions
+  "SIM",           # simplify
+  "RUF",           # ruff-specific
+  "ASYNC",         # async pitfalls (blocking calls in coroutines)
+  "PT",            # pytest style
+  "PL",            # pylint
+  "TID",           # tidy imports
+  "D",             # docstrings
+]
+ignore = [
+  "PLR2004",  # magic values: protocol code is full of standard-defined constants
+  "PLR0913",  # many arguments are normal for protocol parameter objects
+  "D203",     # conflicts with D211
+  "D213",     # conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "PLR0915"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+mypy_path = "."
+explicit_package_bases = true
+namespace_packages = true
+files = ["custom_components", "tests"]
+
+[[tool.mypy.overrides]]
+# Test code: typed, but fixtures from the HA test plugin are not annotated.
+module = "tests.*"
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "custom_components/iec104"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["custom_components/iec104"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
+
+[[tool.mypy.overrides]]
+# The HA test plugin ships without a py.typed marker.
+module = "pytest_homeassistant_custom_component.*"
+ignore_missing_imports = true

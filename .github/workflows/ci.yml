@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install ruff==0.17.6
+      - run: ruff check --output-format=github .
+      - run: ruff format --check .
+
+  test:
+    name: mypy + pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt
+      - name: mypy (strict)
+        run: mypy
+      - name: pytest
+        run: pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: Coverage gate for the protocol package (>= 85 %)
+        run: >
+          coverage report
+          --include="custom_components/iec104/iec104proto/*"
+          --fail-under=85

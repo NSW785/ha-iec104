@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IEC 60870-5-104 server",
+        "description": "Home Assistant acts as an IEC 60870-5-104 controlled station. The SCADA system connects to this TCP port.",
+        "data": {
+          "port": "TCP port",
+          "common_address": "Common address of ASDU (CA)"
+        },
+        "data_description": {
+          "port": "TCP port the server listens on. The IEC 60870-5-104 default is 2404.",
+          "common_address": "Station address used in all ASDUs (1-65534)."
+        }
+      }
+    },
+    "error": {
+      "invalid_port": "The port must be between 1 and 65535.",
+      "invalid_common_address": "The common address must be between 1 and 65534."
+    },
+    "abort": {
+      "already_configured": "A server on this port is already configured."
+    }
+  }
+}
