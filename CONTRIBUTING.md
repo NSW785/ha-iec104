@@ -20,7 +20,7 @@ Home Assistant tests in WSL, a dev container or CI.
 
 ```bash
 ruff check . && ruff format --check .
-mypy
+python script/typecheck.py   # mypy strict, two passes (see the script)
 pytest --cov
 coverage report --include="custom_components/iec104/iec104proto/*" --fail-under=85
 ```

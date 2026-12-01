@@ -26,4 +26,6 @@ async def async_get_config_entry_diagnostics(
             "data": async_redact_data(dict(entry.data), TO_REDACT),
             "options": async_redact_data(dict(entry.options), TO_REDACT),
         },
+        # Client IP addresses are intentionally not included.
+        "server": entry.runtime_data.diagnostics(),
     }

@@ -7,35 +7,34 @@ protocol stack lives in the Home Assistant independent subpackage
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import CONF_COMMON_ADDRESS
+from .hub import Iec104Hub
 
-
-@dataclass(slots=True)
-class Iec104RuntimeData:
-    """Runtime data stored on the config entry."""
-
-    port: int
-    common_address: int
-
-
-type Iec104ConfigEntry = ConfigEntry[Iec104RuntimeData]
+type Iec104ConfigEntry = ConfigEntry[Iec104Hub]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bool:
     """Set up IEC 60870-5-104 from a config entry."""
-    entry.runtime_data = Iec104RuntimeData(
+    hub = Iec104Hub(
         port=int(entry.data[CONF_PORT]),
         common_address=int(entry.data[CONF_COMMON_ADDRESS]),
     )
+    try:
+        await hub.async_start()
+    except OSError as err:
+        raise ConfigEntryNotReady(
+            f"Cannot listen on TCP port {entry.data[CONF_PORT]}: {err}"
+        ) from err
+    entry.runtime_data = hub
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bool:
-    """Unload a config entry."""
+    """Unload a config entry and stop the server."""
+    await entry.runtime_data.async_stop()
     return True
