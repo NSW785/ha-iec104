@@ -9,6 +9,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Monitoring direction (M3):
+  - CP56Time2a codec (UTC or local time with SU bit) and a table-driven
+    ASDU codec for M_SP/M_DP/M_ME (NA, NB, NC and the time-tagged TB, TD,
+    TE, TF variants), M_EI_NA_1, C_IC_NA_1, C_CS_NA_1 and C_TS_TA_1.
+  - Controlled station with process image: station interrogation
+    (ACT_CON, COT 20 data, ACT_TERM), spontaneous transmission (COT 3)
+    with absolute/percent deadband, cyclic transmission (COT 1), event
+    buffer per redundancy group with overflow counter, end of
+    initialization after the first STARTDT, clock synchronization with
+    deviation measurement and optional offset, test command echo.
+  - Rejection of unsupported type IDs (COT 44), invalid causes (COT 45),
+    unknown common addresses (COT 46) and invalid IOAs (COT 47).
+  - StateBridge: entity states and attributes are converted (scale,
+    offset, inversion, cover to double point, unavailable/unknown to
+    IV/NT) and sent on change. Data points are not configurable yet
+    (M5).
+
 - Protocol layer (`iec104proto`, Home Assistant independent):
   - APCI codec for I/S/U frames with strict validation and a stream parser.
   - Sans-I/O session: send/receive sequence numbers (modulo 32768), k/w

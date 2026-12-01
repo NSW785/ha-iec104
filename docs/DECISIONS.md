@@ -216,3 +216,7 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | V-9 | STARTDT con / STOPDT con received by the controlled station | connection is closed (protocol violation) | 104 Ed.2 state diagram |
 | V-10 | Parameter ranges | k, w: 1-32767; t0-t2: 1-255 s; t3: 1 s - 48 h; t2 < t1 enforced; w > 2/3 k only flagged | parameter table, clause 9.6 |
 | V-11 | STOPDT act while I-frames we received are unacknowledged | an S-frame is sent right before STOPDT con | 104 Ed.2 clause 5.3 |
+| V-12 | C_IC_NA_1 deactivation | the whole GI is queued at once, so DEACT is always answered with negative DEACT_CON | standard text, clause 7.4.x of -101 |
+| V-13 | Malformed ASDU (too short, wrong length) in an I-frame | dropped and logged, no reply, connection stays open | standard text and SCADA behaviour |
+| V-14 | CP56Time2a century | two-digit year interpreted as 2000-2099 | -101 clause 7.2.6.18 |
+| V-15 | Type IDs for GI and cyclic responses | always the type without time tag (1, 3, 9, 11, 13); time-tagged types only for spontaneous data | 104 clause 9 interoperability list, SCADA configuration |
