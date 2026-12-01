@@ -47,13 +47,14 @@ possible.
 │                  command dispatch (DE / SbO), confirmations      │
 │   server.py      TCP listener, whitelist, connection limit,     │
 │                  redundancy groups                               │
-│   connection.py  APCI state machine, N(S)/N(R), k/w, t0–t3      │
+│   session.py     sans-I/O APCI state machine, N(S)/N(R), k/w,    │
+│                  t1–t3 (ADR-007)                                 │
+│   connection.py  asyncio driver: transport <-> session, timer    │
 │   transport.py   Transport interface, TCP impl, (TLS later)     │
 │   apci.py        I/S/U frame encode/decode                      │
 │   asdu.py        ASDU header, type registry, info objects       │
 │   types.py       type IDs, COT, qualifiers (enums)              │
 │   cp56.py        CP56Time2a / CP24 encode/decode                │
-│   clock.py       injectable clock for timer tests               │
 │   errors.py      decode/protocol exceptions                     │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -72,8 +73,8 @@ possible.
   - t3 idle → TESTFR act
   - t0 applies to the client side only and is prepared for later client mode
   - an invalid N(R) or an unexpected frame closes the connection
-- **Timers** run on an injectable `Clock`, so tests can advance time
-  deterministically.
+- **Timers:** the session core takes the current time as an argument
+  (sans-I/O, ADR-007), so tests drive time deterministically.
 - **Station** (`ControlledStation`) holds the process image
   (IOA → current value, quality and timestamp) and these features:
   - general interrogation (COT 7 → COT 20 data → COT 10)
@@ -178,7 +179,7 @@ Dev dependencies are pinned in `requirements_test.txt`, with
 | Level | Content |
 |---|---|
 | Codec unit | byte-exact vectors for every type ID (encode and decode, round trip); CP56Time2a edge cases (midnight, year, SU, IV); invalid lengths and values |
-| Connection unit | k/w window, wrap-around at 32767, t1/t2/t3 with a fake clock, STARTDT/STOPDT/TESTFR, invalid N(R) → close |
+| Connection unit | k/w window, wrap-around at 32767, t1/t2/t3 with explicit timestamps (sans-I/O), STARTDT/STOPDT/TESTFR, invalid N(R) → close |
 | Station unit | GI sequence, deadband, cyclic, event buffer and overflow, SbO (select, execute, timeout, deactivate), COT 44–47 |
 | Robustness | random, truncated and oversized frames (hypothesis-style generator built on stdlib `random` with a fixed seed): never an unhandled exception, connection closed cleanly |
 | HA tests | config flow and options flow, store migrations, converters, service mapping, diagnostics, unload/reload |
@@ -205,8 +206,8 @@ what is done, how it was tested, what is open, and how to test it yourself.
 | # | Branch | Content | Done when |
 |---|---|---|---|
 | **M1** | `chore/scaffold` | create repo (`gh repo create RollendeTonne/ha-iec104 --private`), skeleton, manifest, hacs.json, minimal config flow (port, CA), pyproject, pre-commit, CI workflows, issue templates, CONTRIBUTING, LICENSE, CHANGELOG | CI green (ruff, mypy, pytest, hassfest, HACS); integration loads in HA test harness |
-| **M2** | `feat/protocol-apci` | `iec104proto`: apci, cp56, connection state machine, timers, k/w, transport, server (whitelist, max clients, redundancy groups), clock | codec vectors and timer tests green; mock client can connect, STARTDT/TESTFR/STOPDT work; coverage ≥ 85 % |
-| **M3** | `feat/monitoring` | ASDU codec for the monitoring types, station process image, GI, spontaneous, cyclic, deadband, quality mapping, M_EI, C_CS, C_TS; StateBridge in HA | integration test: GI returns all points; state change → COT 3 frame with correct bytes |
+| **M2** | `feat/protocol-apci` | `iec104proto`: apci, sans-I/O session (sequence numbers, k/w, t1–t3), connection driver, transport, server (whitelist, max clients, redundancy groups); HA starts the server | codec vectors and timer tests green; mock client can connect, STARTDT/TESTFR/STOPDT work; coverage ≥ 85 % |
+| **M3** | `feat/monitoring` | cp56 time codec, ASDU codec for the monitoring types, station process image, GI, spontaneous, cyclic, deadband, quality mapping, M_EI, C_CS, C_TS; StateBridge in HA | integration test: GI returns all points; state change → COT 3 frame with correct bytes |
 | **M4** | `feat/control` | command and setpoint codec, DE/SbO, select timeout, ACT_CON/ACT_TERM/negative, COT 44–47, CommandBridge and service mapping, feedback COT 11 | integration test: every command type reaches the correct HA service; error paths verified |
 | **M5** | `feat/config-mapping` | full config/options flow, DatapointStore, YAML/CSV import and export (services + UI), validation report, translations de/en | config flow tests; import/export round trip of a 5000-point list |
 | **M6** | `feat/diagnostics-release` | diagnostic entities, diagnostics platform, event buffer with resend after reconnect (V-2), README EN/DE, INTEROPERABILITY.md (clause 9 list), load test, release **v0.1.0** | all CI green; tag `v0.1.0`; HACS installable as a custom repository |

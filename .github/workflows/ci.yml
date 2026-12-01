@@ -32,8 +32,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_test.txt
       - run: pip install -r requirements_test.txt
-      - name: mypy (strict)
-        run: mypy
+      - name: mypy (strict, two passes)
+        run: python script/typecheck.py
       - name: pytest
         run: pytest --cov --cov-report=term-missing --cov-report=xml
       - name: Coverage gate for the protocol package (>= 85 %)

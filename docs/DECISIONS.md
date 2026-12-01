@@ -169,6 +169,34 @@ my choice and needs your confirmation.
 
 ---
 
+## ADR-007: Sans-I/O session core
+
+**Status:** Accepted (2026-12-01, M2)
+
+The APCI procedures (sequence numbers, k/w, t1-t3, STARTDT/STOPDT/TESTFR)
+live in `session.ApciSession`, which performs no I/O and reads no clock:
+every method takes the current monotonic time `now`. A thin asyncio driver
+(`connection.Connection`) feeds socket data in, writes output and
+schedules a single `loop.call_at` timer at `next_deadline()`.
+
+- Timer and sequence logic is tested deterministically without sleeping
+  (planned `clock.py` is not needed).
+- The same core can serve the controlling-station role later.
+
+---
+
+## ADR-008: Two mypy passes
+
+**Status:** Accepted (2026-12-01, M2)
+
+The isolated protocol tests import the package as top-level `iec104proto`,
+while Home Assistant imports it as `custom_components.iec104.iec104proto`.
+mypy refuses to check one file under two module names, so
+`script/typecheck.py` runs mypy twice (integration + HA tests, then
+protocol tests). CI and pre-commit use the script.
+
+---
+
 ## Points to verify against the standard text
 
 I am not fully certain of these details. I will not hard-code them silently.
@@ -184,3 +212,7 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | V-5 | C_CS_NA_1 response: echo of the received time or the station's time in ACT_CON | echo of the received time | standard Ed.2 clause 7.4.x (text) |
 | V-6 | Behaviour when a COT/type ID combination is invalid for a known type ID (for example C_SC_NA_1 with COT 3) | respond with COT 45 (unknown cause) mirrored, P/N = 1 | standard text |
 | V-7 | Normalized value range and conversion | −1 … +1 − 2⁻¹⁵, 16-bit two's complement, saturate and set OV on overflow | standard -101 clause 7.2.6.6 |
+| V-8 | I-frame received while data transfer is STOPPED | connection is closed (protocol violation) | 104 Ed.2 state diagram of the controlled station |
+| V-9 | STARTDT con / STOPDT con received by the controlled station | connection is closed (protocol violation) | 104 Ed.2 state diagram |
+| V-10 | Parameter ranges | k, w: 1-32767; t0-t2: 1-255 s; t3: 1 s - 48 h; t2 < t1 enforced; w > 2/3 k only flagged | parameter table, clause 9.6 |
+| V-11 | STOPDT act while I-frames we received are unacknowledged | an S-frame is sent right before STOPDT con | 104 Ed.2 clause 5.3 |

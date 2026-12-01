@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from typing import cast
+from unittest.mock import patch
 
+import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -12,6 +15,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.iec104.config_flow import Iec104ConfigFlow
 from custom_components.iec104.const import CONF_COMMON_ADDRESS, DOMAIN
+
+
+@pytest.fixture(autouse=True)
+def mock_setup_entry() -> Generator[None]:
+    """Do not start the real server when the flow creates an entry."""
+    with patch("custom_components.iec104.async_setup_entry", return_value=True):
+        yield
 
 
 async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:

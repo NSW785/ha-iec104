@@ -33,7 +33,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D", "PLR0915"]
+"tests/**" = ["D", "PLR0915", "ASYNC109", "ASYNC110"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components", "iec104proto", "tests"]
 
 [tool.ruff.format]
 docstring-code-format = true
@@ -45,12 +48,16 @@ warn_unreachable = true
 mypy_path = "."
 explicit_package_bases = true
 namespace_packages = true
-files = ["custom_components", "tests"]
+files = ["custom_components", "tests/ha", "script"]
 
 [[tool.mypy.overrides]]
 # Test code: typed, but fixtures from the HA test plugin are not annotated.
 module = "tests.*"
 disallow_untyped_decorators = false
+# Tests assert on state that changes through method calls; mypy's literal
+# narrowing would flag those assertions as unreachable.
+warn_unreachable = false
+disable_error_code = ["comparison-overlap"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
