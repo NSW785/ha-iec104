@@ -12,6 +12,9 @@ permissions:
 
 jobs:
   hacs:
+    # hacs/action refuses private repositories ("can only validate public
+    # repositories"). The job is skipped until the repository is made public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
