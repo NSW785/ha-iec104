@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+import homeassistant.helpers.config_validation as cv
+import probatio
 import pytest
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -54,21 +57,34 @@ async def entry(hass: HomeAssistant, tmp_path: Path) -> MockConfigEntry:
     return entry
 
 
+def serializable(result: Any) -> Any:
+    """Fail like the HA frontend API would if the form cannot be sent as JSON."""
+    if result.get("data_schema") is not None:
+        json.dumps(
+            probatio.to_field_list(
+                result["data_schema"], custom_serializer=cv.custom_serializer
+            )
+        )
+    return result
+
+
+async def configure(hass: HomeAssistant, flow_id: str, data: dict[str, Any]) -> Any:
+    return serializable(
+        await hass.config_entries.options.async_configure(flow_id, data)
+    )
+
+
 async def step(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     menu: str,
     data: dict[str, Any] | None = None,
 ) -> Any:
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = serializable(await hass.config_entries.options.async_init(entry.entry_id))
     assert result["type"] is FlowResultType.MENU
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": menu}
-    )
+    result = await configure(hass, result["flow_id"], {"next_step_id": menu})
     if data is not None:
-        result = await hass.config_entries.options.async_configure(
-            result["flow_id"], data
-        )
+        result = await configure(hass, result["flow_id"], data)
     return result
 
 
@@ -79,17 +95,13 @@ async def stored(hass: HomeAssistant, entry: MockConfigEntry) -> list[Datapoint]
 async def test_settings(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     result = await step(hass, entry, "settings")
     assert result["type"] is FlowResultType.FORM
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], SETTINGS | {"t2": 15}
-    )
+    result = await configure(hass, result["flow_id"], SETTINGS | {"t2": 15})
     assert result["errors"] == {"base": "invalid_apci"}
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], SETTINGS | {"allowed_clients": "10.0.0.300"}
+    result = await configure(
+        hass, result["flow_id"], SETTINGS | {"allowed_clients": "10.0.0.300"}
     )
     assert result["errors"] == {"allowed_clients": "invalid_clients"}
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], SETTINGS
-    )
+    result = await configure(hass, result["flow_id"], SETTINGS)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["k"] == 12
     assert isinstance(entry.options["k"], int)
@@ -104,7 +116,8 @@ async def test_add_monitoring_and_command_points(
     fields = {str(key) for key in result["data_schema"].schema}
     assert {"deadband_abs", "cyclic_s", "scale"} <= fields
     assert "service_on" not in fields
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 10, "entity_id": "sensor.power", "scale": 0.001, "attribute": ""},
     )
@@ -114,23 +127,27 @@ async def test_add_monitoring_and_command_points(
     fields = {str(key) for key in result["data_schema"].schema}
     assert {"service_on", "select_before_operate", "feedback_ioa"} <= fields
     assert "scale" not in fields
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 10, "entity_id": "switch.pump", "act_term": True},
     )
     assert result["errors"] == {"ioa": "duplicate_ioa"}
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 11, "entity_id": "switch.pump", "service_on": "bad service"},
     )
     assert result["errors"] == {"base": "invalid_point"}
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 11, "entity_id": "switch.pump", "feedback_ioa": 99},
     )
     assert result["errors"] == {"base": "invalid_point"}
     assert "feedback_ioa 99" in str(result["description_placeholders"])
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 11, "entity_id": "switch.pump", "service_data": {"x": 1}},
     )
@@ -148,7 +165,8 @@ async def test_edit_and_delete(hass: HomeAssistant, entry: MockConfigEntry) -> N
 
     result = await step(hass, entry, "edit_point", {"ioa": "2"})
     assert result["step_id"] == "point"
-    result = await hass.config_entries.options.async_configure(
+    result = await configure(
+        hass,
         result["flow_id"],
         {"ioa": 2, "entity_id": "switch.pump2", "feedback_ioa": 1, "act_term": False},
     )
@@ -160,9 +178,7 @@ async def test_edit_and_delete(hass: HomeAssistant, entry: MockConfigEntry) -> N
     # Point 1 is the feedback point of 2 and cannot be deleted alone.
     result = await step(hass, entry, "delete_point", {"ioa": ["1"]})
     assert result["errors"] == {"base": "invalid_point"}
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"ioa": ["1", "2"]}
-    )
+    result = await configure(hass, result["flow_id"], {"ioa": ["1", "2"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert await stored(hass, entry) == []
 
@@ -173,9 +189,7 @@ async def test_import_and_export(
     await DatapointStore(hass, entry.entry_id).async_save(POINTS)
     result = await step(hass, entry, "export_points", {"path": "../x.yaml"})
     assert result["errors"] == {"base": "export_failed"}
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"path": "export.yaml"}
-    )
+    result = await configure(hass, result["flow_id"], {"path": "export.yaml"})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "export_done"
     assert result["description_placeholders"] == {
@@ -191,8 +205,8 @@ async def test_import_and_export(
     assert "row 1" in str(result["description_placeholders"])
 
     await DatapointStore(hass, entry.entry_id).async_save([])
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"path": "export.yaml", "replace": True}
+    result = await configure(
+        hass, result["flow_id"], {"path": "export.yaml", "replace": True}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert await stored(hass, entry) == POINTS

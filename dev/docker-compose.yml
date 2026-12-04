@@ -1,0 +1,15 @@
+# Local Home Assistant for manual and interop tests:
+#   docker compose -f dev/docker-compose.yml up -d
+# UI: http://localhost:8123, IEC 104: localhost:2404
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: ha-iec104-dev
+    volumes:
+      - ./config:/config
+      - ../custom_components/iec104:/config/custom_components/iec104:ro
+    ports:
+      - "8123:8123"
+      - "2404:2404"
+    environment:
+      - TZ=Europe/Berlin

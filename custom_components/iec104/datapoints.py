@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field, fields
+from dataclasses import MISSING, dataclass, field, fields
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
@@ -167,7 +167,11 @@ def validate_datapoints(
     return valid, errors
 
 
-DEFAULTS = {f.name: f.default for f in fields(Datapoint) if f.name != "service_data"}
+DEFAULTS = {
+    f.name: f.default
+    for f in fields(Datapoint)
+    if f.default is not MISSING  # ioa, type_id, entity_id have none
+}
 
 
 def datapoint_to_dict(dp: Datapoint) -> dict[str, Any]:

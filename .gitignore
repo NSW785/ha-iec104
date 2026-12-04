@@ -32,3 +32,8 @@ Thumbs.db
 *.pem
 *.key
 secrets.yaml
+
+# Local HA test instance: keep only the hand-written config
+dev/config/*
+!dev/config/configuration.yaml
+!dev/config/iec104/
