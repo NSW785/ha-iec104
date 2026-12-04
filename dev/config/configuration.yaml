@@ -1,0 +1,24 @@
+default_config:
+
+logger:
+  default: warning
+  logs:
+    custom_components.iec104: debug
+
+# Test entities for the example data points in iec104/datapoints.yaml
+input_boolean:
+  pump:
+    name: Pump
+input_number:
+  power:
+    name: Power
+    min: 0
+    max: 100000
+    step: 1
+    mode: box
+  setpoint:
+    name: Setpoint
+    min: 0
+    max: 100
+    step: 0.5
+    mode: box

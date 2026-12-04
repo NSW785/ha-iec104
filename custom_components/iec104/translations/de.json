@@ -21,5 +21,220 @@
     "abort": {
       "already_configured": "Ein Server auf diesem Port ist bereits eingerichtet."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IEC-104-Server",
+        "menu_options": {
+          "settings": "Verbindungseinstellungen",
+          "add_point": "Datenpunkt hinzufügen",
+          "edit_point": "Datenpunkt bearbeiten",
+          "delete_point": "Datenpunkte löschen",
+          "import_points": "Datenpunkte importieren (YAML/CSV)",
+          "export_points": "Datenpunkte exportieren (YAML/CSV)"
+        }
+      },
+      "settings": {
+        "title": "Verbindungseinstellungen",
+        "data": {
+          "host": "Bind-Adresse",
+          "k": "k",
+          "w": "w",
+          "t1": "t1",
+          "t2": "t2",
+          "t3": "t3",
+          "allowed_clients": "Erlaubte Clients",
+          "max_connections": "Maximale Verbindungen",
+          "local_time": "Zeitstempel in Ortszeit",
+          "send_end_of_init": "Initialisierungsende senden",
+          "apply_clock_offset": "Offset der Uhrzeitsynchronisation auf Zeitstempel anwenden",
+          "reject_qualifier": "Befehle mit Qualifier ≠ 0 ablehnen",
+          "select_timeout": "Anwahl-Timeout"
+        },
+        "data_description": {
+          "host": "Leer: auf allen Schnittstellen lauschen.",
+          "k": "Maximal unquittierte gesendete I-Frames (Standard 12).",
+          "w": "Quittung nach so vielen empfangenen I-Frames (Standard 8).",
+          "t1": "Timeout für Quittungen (Standard 15 s).",
+          "t2": "Quittung nach dieser Zeit ohne Daten (Standard 10 s, kleiner als t1).",
+          "t3": "Testframe nach dieser Ruhezeit senden (Standard 20 s).",
+          "allowed_clients": "Kommagetrennte IP-Adressen oder Netze (CIDR). Leer: alle erlauben.",
+          "local_time": "Aus: UTC. Ein: Zeitzone von Home Assistant mit Sommerzeit-Bit."
+        }
+      },
+      "add_point": {
+        "title": "Datenpunkt hinzufügen",
+        "data": {
+          "type_id": "Typ"
+        }
+      },
+      "edit_point": {
+        "title": "Datenpunkt bearbeiten",
+        "data": {
+          "ioa": "Datenpunkt"
+        }
+      },
+      "point": {
+        "title": "Datenpunkt",
+        "description": "Typ: {type_id}",
+        "data": {
+          "ioa": "Informationsobjektadresse (IOA)",
+          "entity_id": "Entität",
+          "attribute": "Attribut (statt Zustand)",
+          "timestamp": "Spontane Änderungen mit Zeitstempel senden",
+          "invert": "Invertieren",
+          "scale": "Skalierung",
+          "offset": "Offset",
+          "deadband_abs": "Totzone (absolut)",
+          "deadband_pct": "Totzone (% des Bereichs)",
+          "range_min": "Bereich Minimum",
+          "range_max": "Bereich Maximum",
+          "cyclic_s": "Zyklisches Intervall (s, 0 = aus)",
+          "select_before_operate": "Anwählen vor Ausführen (SbO)",
+          "act_term": "Aktivierungsende senden",
+          "feedback_ioa": "IOA der Rückmeldung",
+          "service_on": "Service für EIN / HÖHER",
+          "service_off": "Service für AUS / TIEFER",
+          "service": "Service",
+          "service_data": "Zusätzliche Service-Daten",
+          "value_key": "Schlüssel für den Wert in den Service-Daten"
+        },
+        "data_description": {
+          "attribute": "Leer lassen, um den Zustand der Entität zu verwenden.",
+          "scale": "Melden: IEC-Wert = HA-Wert × Skalierung + Offset. Sollwerte rechnen umgekehrt.",
+          "deadband_abs": "In übertragenen Einheiten. Leer: jede Änderung wird gesendet.",
+          "service_on": "\"domain.service\" oder nur \"service\" der Domain der Entität. Leer: Standard der Domain (z. B. turn_on, open_cover).",
+          "service": "Leer: set_value oder set_temperature, je nach Domain.",
+          "feedback_ioa": "Die nächste Änderung dieses Meldepunkts nach einem Befehl wird mit Ursache 11 gesendet."
+        }
+      },
+      "delete_point": {
+        "title": "Datenpunkte löschen",
+        "data": {
+          "ioa": "Datenpunkte"
+        }
+      },
+      "import_points": {
+        "title": "Datenpunkte importieren",
+        "description": "Die Datei wird zuerst vollständig geprüft; ist eine Zeile ungültig, wird nichts geändert.",
+        "data": {
+          "path": "Datei",
+          "replace": "Alle Datenpunkte ersetzen"
+        },
+        "data_description": {
+          "path": "Pfad relativ zum Konfigurationsverzeichnis, Endung .yaml oder .csv.",
+          "replace": "Aus: nach IOA zusammenführen, importierte Zeilen gewinnen."
+        }
+      },
+      "export_points": {
+        "title": "Datenpunkte exportieren",
+        "data": {
+          "path": "Datei"
+        },
+        "data_description": {
+          "path": "Pfad relativ zum Konfigurationsverzeichnis, Endung .yaml oder .csv."
+        }
+      }
+    },
+    "error": {
+      "invalid_apci": "Ungültige Protokollparameter (Bereiche, und t2 muss kleiner als t1 sein).",
+      "invalid_clients": "Ungültige IP-Adresse oder ungültiges Netz.",
+      "invalid_point": "Ungültiger Datenpunkt: {error}",
+      "duplicate_ioa": "Diese IOA ist bereits vergeben.",
+      "import_failed": "Import fehlgeschlagen, nichts geändert:\n{errors}",
+      "export_failed": "Export fehlgeschlagen: {error}"
+    },
+    "abort": {
+      "no_points": "Es gibt noch keine Datenpunkte.",
+      "export_done": "{count} Datenpunkte nach {path} exportiert."
+    }
+  },
+  "selector": {
+    "type_id": {
+      "options": {
+        "m_sp_na_1": "Einzelmeldung (M_SP_NA_1)",
+        "m_dp_na_1": "Doppelmeldung (M_DP_NA_1)",
+        "m_me_na_1": "Messwert, normiert (M_ME_NA_1)",
+        "m_me_nb_1": "Messwert, skaliert (M_ME_NB_1)",
+        "m_me_nc_1": "Messwert, Gleitkomma (M_ME_NC_1)",
+        "c_sc_na_1": "Einzelbefehl (C_SC_NA_1)",
+        "c_dc_na_1": "Doppelbefehl (C_DC_NA_1)",
+        "c_rc_na_1": "Stufenstellbefehl (C_RC_NA_1)",
+        "c_se_na_1": "Sollwert, normiert (C_SE_NA_1)",
+        "c_se_nb_1": "Sollwert, skaliert (C_SE_NB_1)",
+        "c_se_nc_1": "Sollwert, Gleitkomma (C_SE_NC_1)"
+      }
+    }
+  },
+  "services": {
+    "import_datapoints": {
+      "name": "Datenpunkte importieren",
+      "description": "Importiert Datenpunkte aus einer YAML- oder CSV-Datei im Konfigurationsverzeichnis. Ist eine Zeile ungültig, wird nichts geändert.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Server",
+          "description": "Der IEC-104-Server-Eintrag."
+        },
+        "path": {
+          "name": "Datei",
+          "description": "Pfad relativ zum Konfigurationsverzeichnis (.yaml oder .csv)."
+        },
+        "replace": {
+          "name": "Ersetzen",
+          "description": "Alle Datenpunkte ersetzen; aus führt nach IOA zusammen."
+        }
+      }
+    },
+    "export_datapoints": {
+      "name": "Datenpunkte exportieren",
+      "description": "Schreibt die Datenpunkte in eine YAML- oder CSV-Datei im Konfigurationsverzeichnis.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Server",
+          "description": "Der IEC-104-Server-Eintrag."
+        },
+        "path": {
+          "name": "Datei",
+          "description": "Pfad relativ zum Konfigurationsverzeichnis (.yaml oder .csv)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "SCADA verbunden"
+      }
+    },
+    "sensor": {
+      "clients": {
+        "name": "Clients"
+      },
+      "i_frames_received": {
+        "name": "Empfangene I-Frames"
+      },
+      "i_frames_sent": {
+        "name": "Gesendete I-Frames"
+      },
+      "events_buffered": {
+        "name": "Gepufferte Ereignisse"
+      },
+      "buffer_overflows": {
+        "name": "Pufferüberläufe"
+      },
+      "commands": {
+        "name": "Ausgeführte Befehle"
+      },
+      "commands_failed": {
+        "name": "Fehlgeschlagene Befehle"
+      },
+      "last_error": {
+        "name": "Letzter Fehler"
+      },
+      "clock_deviation": {
+        "name": "Uhrzeitabweichung"
+      }
+    }
   }
 }

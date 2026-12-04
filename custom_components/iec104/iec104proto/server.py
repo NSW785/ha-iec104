@@ -122,6 +122,8 @@ class ServerStatistics:
     connections_accepted: int = 0
     connections_rejected: int = 0
     connections_closed: int = 0
+    i_frames_rx_closed: int = 0  # I-frames of connections that are closed
+    i_frames_tx_closed: int = 0
     last_error: str | None = None
     last_error_time: float | None = None  # time.time()
 
@@ -221,6 +223,20 @@ class Iec104Server:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(server.wait_closed(), timeout=5)
 
+    @property
+    def i_frames(self) -> tuple[int, int]:
+        """Return the received and sent I-frames since start (all connections)."""
+        live = self.connections
+        return (
+            self.statistics.i_frames_rx_closed + sum(c.counters.rx_i for c in live),
+            self.statistics.i_frames_tx_closed + sum(c.counters.tx_i for c in live),
+        )
+
+    @property
+    def data_transfer_active(self) -> bool:
+        """Return True if at least one connection has started data transfer."""
+        return any(c.is_started for c in self.connections)
+
     def send_to_group(self, group: str, asdu: bytes) -> bool:
         """Send an ASDU on the active connection of ``group``.
 
@@ -295,6 +311,8 @@ class Iec104Server:
         if group.active is conn:
             group.active = None
         self.statistics.connections_closed += 1
+        self.statistics.i_frames_rx_closed += conn.counters.rx_i
+        self.statistics.i_frames_tx_closed += conn.counters.tx_i
         reason = conn.close_reason or "closed"
         if reason not in ("connection closed by peer", "server stopped"):
             self.statistics.record_error(f"{conn.peer[0]}: {reason}")

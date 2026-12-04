@@ -25,6 +25,19 @@ pytest --cov
 coverage report --include="custom_components/iec104/iec104proto/*" --fail-under=85
 ```
 
+## Local Home Assistant
+
+`dev/docker-compose.yml` starts Home Assistant with the integration
+mounted from the working tree (UI on port 8123, IEC 104 on port 2404) and
+test entities from `dev/config/configuration.yaml`. Example data points are
+in `dev/config/iec104/datapoints.yaml`; import them in the options flow
+(path `iec104/datapoints.yaml`). Restart the container after code changes:
+
+```bash
+docker compose -f dev/docker-compose.yml up -d
+docker restart ha-iec104-dev
+```
+
 ## Workflow
 
 - Branch from `main` using `feat/…`, `fix/…`, `docs/…` or `chore/…`.

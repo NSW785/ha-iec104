@@ -206,7 +206,7 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | ID | Topic | Current assumption | How to verify |
 |---|---|---|---|
 | V-1 | Redundancy groups (104 Ed.2): exact behaviour when a second connection of a group sends STARTDT while another one is active | STARTDT is confirmed; the previously active connection is switched to "stopped" without STOPDT | standard text, clause 10; interop test with the SCADA system |
-| V-2 | Unacknowledged I-frames on connection loss: resend on the next connection or drop? | events not acknowledged by N(R) go back into the event buffer and are resent with their original timestamp | standard text and SCADA documentation |
+| V-2 | Unacknowledged I-frames on connection loss: resend on the next connection or drop? | events not acknowledged by N(R) go back into the event buffer and are resent with their original timestamp — **implemented in M6** (`ControlledStation._requeue`, `tests/protocol/test_load.py`) | standard text and SCADA documentation |
 | V-3 | Time-tagged commands (C_xx_TA_1): rejection of commands that are too old | a configurable max age (default 0 = no check); rejected commands get no response and are logged | standard: "system-specific parameter" for command delay |
 | V-4 | Response to group interrogation (QOI 21–36) when unsupported | ACT_CON with P/N = 1 (negative) | standard text and SCADA behaviour |
 | V-5 | C_CS_NA_1 response: echo of the received time or the station's time in ACT_CON | echo of the received time | standard Ed.2 clause 7.4.x (text) |
@@ -219,6 +219,12 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | V-12 | C_IC_NA_1 deactivation | the whole GI is queued at once, so DEACT is always answered with negative DEACT_CON | standard text, clause 7.4.x of -101 |
 | V-13 | Malformed ASDU (too short, wrong length) in an I-frame | dropped and logged, no reply, connection stays open | standard text and SCADA behaviour |
 | V-14 | CP56Time2a century | two-digit year interpreted as 2000-2099 | -101 clause 7.2.6.18 |
-| V-15 | Type IDs for GI and cyclic responses | always the type without time tag (1, 3, 9, 11, 13); time-tagged types only for spontaneous data | 104 clause 9 interoperability list, SCADA configuration |
+| V-15 | Type IDs for GI and cyclic responses | always the type without time tag (1, 3, 9, 11, 13); time-tagged types only for spontaneous data. Interop (c104 2.2.1, 2026-12-04): c104 matches points by type, so a point with `timestamp: true` must be configured there as the TB/TD/TE/TF type to receive spontaneous and COT 11 messages | 104 clause 9 interoperability list, SCADA configuration |
 | V-16 | Command with test bit T=1 | never executed; negative ACT_CON with T mirrored | 104 Ed.2 test procedure, SCADA behaviour |
 | V-17 | Known IOA addressed with another command type (e.g. C_DC to a C_SC point); select on a direct-execute point; DCS/RCS 0 or 3 | COT 47 negative for the type mismatch; negative ACT_CON for the others | -101 clause 7.2.6.x and 7.4.x |
+
+## Interop test log
+
+| Date | Peer | Home Assistant | Result |
+|---|---|---|---|
+| 2026-12-04 | c104 2.2.1 (lib60870, dev-only, in a throwaway container) as client against `dev/docker-compose.yml` | 2026.12.0 | STARTDT, GI, clock sync, C_SC direct and select-before-operate, C_SE_NC, unknown IOA (negative), COT 11 return information: OK. c104 cannot parse the C_TS_TA_1 ACT_CON (client-side limitation). |

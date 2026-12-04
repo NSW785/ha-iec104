@@ -1,0 +1,24 @@
+datapoints:
+  - ioa: 100
+    type_id: M_SP_NA_1
+    entity_id: input_boolean.pump
+    timestamp: true
+  - ioa: 200
+    type_id: M_ME_NC_1
+    entity_id: input_number.power
+    scale: 0.001
+  - ioa: 201
+    type_id: M_ME_NC_1
+    entity_id: input_number.setpoint
+  - ioa: 500
+    type_id: C_SC_NA_1
+    entity_id: input_boolean.pump
+    feedback_ioa: 100
+  - ioa: 501
+    type_id: C_SC_NA_1
+    entity_id: input_boolean.pump
+    select_before_operate: true
+    feedback_ioa: 100
+  - ioa: 600
+    type_id: C_SE_NC_1
+    entity_id: input_number.setpoint

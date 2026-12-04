@@ -1,0 +1,28 @@
+import_datapoints:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: iec104
+    path:
+      required: true
+      example: iec104/datapoints.yaml
+      selector:
+        text:
+    replace:
+      default: true
+      selector:
+        boolean:
+export_datapoints:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: iec104
+    path:
+      required: true
+      example: iec104/datapoints.csv
+      selector:
+        text:
