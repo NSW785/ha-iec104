@@ -165,7 +165,7 @@ my choice and needs your confirmation.
 | 20 | Deadband / cyclic | absolute and/or percent of a range per point; cyclic interval per point (0 = off) | per point |
 | 21 | Cover → double point | open = 10 (ON), closed = 01 (OFF), opening/closing = 00 (intermediate), unknown = 11 (indeterminate) + IV | inversion per point |
 | 22 | Quality mapping | `unavailable` → IV; `unknown` → NT; entity missing → IV † | yes |
-| 23 | Repository | `RollendeTonne/ha-iec104`, private; I open PRs, **you merge** † | — |
+| 23 | Repository | `NSW785/ha-iec104` (until 2026-12: `RollendeTonne/ha-iec104`), private; I open PRs, **you merge** † | — |
 
 ---
 
