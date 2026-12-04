@@ -7,6 +7,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-04
+
+### Added
+
+- Logo and icon (light and dark) in `custom_components/iec104/brand/`,
+  shown by Home Assistant 2026.x for the integration and in the README.
+
 ## [0.1.1] - 2026-12-04
 
 ### Fixed
