@@ -7,7 +7,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
+
+- Diagnostics and release (M6):
+  - Diagnostic entities per server: SCADA connected, clients, I-frames
+    received/sent, events buffered, buffer overflows, commands
+    executed/failed, last error, clock deviation.
+  - Diagnostics download with redacted addresses and data point counts by
+    type.
+  - Events not acknowledged when a connection stops or drops are resent on
+    the next active connection with their original time tag (V-2).
+  - Load test with 5000 points over TCP.
+  - README in English and German, `docs/INTEROPERABILITY.md`, release
+    workflow (zip on tag).
 
 - Configuration and mapping (M5):
   - Data points are stored per entry in `.storage/iec104.<entry_id>.datapoints`

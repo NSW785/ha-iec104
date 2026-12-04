@@ -424,13 +424,13 @@ class ControlledStation:
     def data_transfer_stopped(
         self, conn: StationConnection, unsent: list[bytes]
     ) -> None:
-        """Forget the active connection of the group."""
-        # shortcut: unsent/unacknowledged events are dropped; resend is M6 (V-2).
+        """Forget the active connection; keep its never-sent events."""
         if self._rt.active.get(conn.group) is conn:
             del self._rt.active[conn.group]
+        self._requeue(conn.group, unsent)
 
     def connection_closed(self, conn: StationConnection, pending: list[bytes]) -> None:
-        """Forget the connection."""
+        """Forget the connection; keep its unacknowledged events (V-2)."""
         self.data_transfer_stopped(conn, pending)
 
     def asdu_received(self, conn: StationConnection, raw: bytes) -> None:
@@ -494,6 +494,31 @@ class ControlledStation:
                 buffer.popleft()
                 self.statistics.buffer_overflows += 1
             buffer.append(raw)
+
+    def _requeue(self, group: str, asdus: list[bytes]) -> None:
+        """Resend events (COT 3/11) that the peer has not acknowledged.
+
+        VERIFY: unacknowledged events go back into the group's buffer with
+        their original time tag; other ASDUs (GI data, confirmations) are
+        dropped (DECISIONS.md V-2). Events may be delivered twice.
+        """
+        events = [
+            raw
+            for raw in asdus
+            if len(raw) > 2 and raw[2] & 0x3F in (Cot.SPONTANEOUS, Cot.RETURN_REMOTE)
+        ]
+        if not events:
+            return
+        conn = self._rt.active.get(group)
+        if conn is not None and conn.is_started:
+            for raw in events:
+                self._send(conn, raw)
+            return
+        buffer = self._rt.buffers.setdefault(group, deque())
+        buffer.extendleft(reversed(events))
+        while len(buffer) > self.config.event_buffer_size:
+            buffer.popleft()  # the oldest events go first
+            self.statistics.buffer_overflows += 1
 
     def _send(self, conn: StationConnection, raw: bytes) -> None:
         if conn.is_started:

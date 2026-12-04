@@ -8,7 +8,7 @@ protocol stack lives in the Home Assistant independent subpackage
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
@@ -23,6 +23,7 @@ from .store import DatapointStore
 type Iec104ConfigEntry = ConfigEntry[Iec104Hub]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -55,11 +56,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bo
             f"Cannot listen on TCP port {entry.data[CONF_PORT]}: {err}"
         ) from err
     entry.runtime_data = hub
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bool:
     """Unload a config entry and stop the server."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     await entry.runtime_data.async_stop()
     return True
 

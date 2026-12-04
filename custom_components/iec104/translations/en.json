@@ -200,5 +200,41 @@
         }
       }
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "SCADA connected"
+      }
+    },
+    "sensor": {
+      "clients": {
+        "name": "Clients"
+      },
+      "i_frames_received": {
+        "name": "I-frames received"
+      },
+      "i_frames_sent": {
+        "name": "I-frames sent"
+      },
+      "events_buffered": {
+        "name": "Events buffered"
+      },
+      "buffer_overflows": {
+        "name": "Buffer overflows"
+      },
+      "commands": {
+        "name": "Commands executed"
+      },
+      "commands_failed": {
+        "name": "Commands failed"
+      },
+      "last_error": {
+        "name": "Last error"
+      },
+      "clock_deviation": {
+        "name": "Clock deviation"
+      }
+    }
   }
 }

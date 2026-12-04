@@ -91,8 +91,9 @@ async def test_diagnostics(hass: HomeAssistant) -> None:
     assert diag["entry"]["data"] == {
         CONF_PORT: 0,
         CONF_COMMON_ADDRESS: 1,
-        CONF_HOST: "127.0.0.1",
+        CONF_HOST: "**REDACTED**",
     }
+    assert diag["datapoints_by_type"] == {}
     assert diag["protocol_version"]
     assert diag["server"]["serving"] is True
     assert diag["server"]["groups"] == {"default": {"connections": []}}
