@@ -158,7 +158,8 @@ data:
 
 Die Integration legt je Server ein Gerät mit Diagnose-Entitäten an: SCADA
 verbunden, Clients, empfangene/gesendete I-Frames, gepufferte Ereignisse,
-Pufferüberläufe, ausgeführte/fehlgeschlagene Befehle, letzter Fehler und
+Pufferüberläufe, ausgeführte/fehlgeschlagene Befehle, letzter Fehler
+(Verbindung oder fehlgeschlagener Befehl) und
 Uhrzeitabweichung (aus der Uhrzeitsynchronisation). *Diagnose
 herunterladen* an der Integration liefert die Konfiguration (Adressen
 geschwärzt) und die Protokollzähler.

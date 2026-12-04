@@ -27,7 +27,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
 from math import isfinite
-from time import monotonic
+from time import monotonic, time
 from typing import Protocol
 
 from . import asdu as codec
@@ -216,6 +216,8 @@ class StationStatistics:
     commands: int = 0
     commands_failed: int = 0
     clock_deviation: float | None = None  # seconds, SCADA time - station time
+    last_error: str | None = None  # most recent failed command
+    last_error_time: float | None = None  # time.time()
 
 
 @dataclass(slots=True)
@@ -681,6 +683,10 @@ class ControlledStation:
             ok = True
         except Exception as err:
             _LOGGER.warning("Command %s failed: %r", request, err)
+            self.statistics.last_error = (
+                f"command {request.ioa} failed: {str(err) or type(err).__name__}"
+            )
+            self.statistics.last_error_time = time()
         finally:
             rt.busy.discard(cfg.ioa)
         self.statistics.commands += 1

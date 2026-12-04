@@ -151,7 +151,8 @@ data:
 
 The integration adds a device per server with diagnostic entities: SCADA
 connected, clients, I-frames received/sent, events buffered, buffer
-overflows, commands executed/failed, last error and clock deviation (from
+overflows, commands executed/failed, last error (connection or failed
+command) and clock deviation (from
 clock synchronization). *Download diagnostics* on the integration gives
 the configuration (addresses redacted) and protocol counters.
 

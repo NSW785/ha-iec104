@@ -77,7 +77,7 @@ SENSORS = (
     Iec104SensorDescription(
         key="last_error",
         translation_key="last_error",
-        value_fn=lambda hub: (hub.server.statistics.last_error or "")[:255] or None,
+        value_fn=lambda hub: (hub.last_error or "")[:255] or None,
     ),
     Iec104SensorDescription(
         key="clock_deviation",

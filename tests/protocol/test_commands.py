@@ -170,6 +170,7 @@ async def test_failing_callback_gives_negative_confirmation() -> None:
     await settle()
     assert rig.conn.sent == [con(raw, negative=True)]
     assert rig.station.statistics.commands_failed == 1
+    assert rig.station.statistics.last_error == "command 15 failed: service failed"
 
 
 async def test_callback_timeout() -> None:
@@ -178,6 +179,7 @@ async def test_callback_timeout() -> None:
     raw = rig.send(TypeID.C_SE_NC_1, Setpoint(15, 1.0))
     await asyncio.sleep(0.05)
     assert rig.conn.sent == [con(raw, negative=True)]
+    assert rig.station.statistics.last_error == "command 15 failed: TimeoutError"
 
 
 async def test_select_before_operate() -> None:

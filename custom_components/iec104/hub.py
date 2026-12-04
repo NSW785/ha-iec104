@@ -131,6 +131,14 @@ class Iec104Hub:
             domain, service, data, blocking=True, target={"entity_id": dp.entity_id}
         )
 
+    @property
+    def last_error(self) -> str | None:
+        """Return the most recent server or command error."""
+        server, station = self.server.statistics, self.station.statistics
+        if (station.last_error_time or 0) > (server.last_error_time or 0):
+            return station.last_error
+        return server.last_error
+
     def diagnostics(self) -> dict[str, Any]:
         """Return server and station state for the diagnostics platform."""
         stats = self.server.statistics
@@ -141,7 +149,7 @@ class Iec104Hub:
             "connections_accepted": stats.connections_accepted,
             "connections_rejected": stats.connections_rejected,
             "connections_closed": stats.connections_closed,
-            "last_error": stats.last_error,
+            "last_error": self.last_error,
             "station": {
                 "datapoints": len(self.datapoints),
                 "commands": len(self.commands),
