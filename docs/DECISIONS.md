@@ -206,7 +206,7 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | ID | Topic | Current assumption | How to verify |
 |---|---|---|---|
 | V-1 | Redundancy groups (104 Ed.2): exact behaviour when a second connection of a group sends STARTDT while another one is active | STARTDT is confirmed; the previously active connection is switched to "stopped" without STOPDT | standard text, clause 10; interop test with the SCADA system |
-| V-2 | Unacknowledged I-frames on connection loss: resend on the next connection or drop? | events not acknowledged by N(R) go back into the event buffer and are resent with their original timestamp | standard text and SCADA documentation |
+| V-2 | Unacknowledged I-frames on connection loss: resend on the next connection or drop? | events not acknowledged by N(R) go back into the event buffer and are resent with their original timestamp — **implemented in M6** (`ControlledStation._requeue`, `tests/protocol/test_load.py`) | standard text and SCADA documentation |
 | V-3 | Time-tagged commands (C_xx_TA_1): rejection of commands that are too old | a configurable max age (default 0 = no check); rejected commands get no response and are logged | standard: "system-specific parameter" for command delay |
 | V-4 | Response to group interrogation (QOI 21–36) when unsupported | ACT_CON with P/N = 1 (negative) | standard text and SCADA behaviour |
 | V-5 | C_CS_NA_1 response: echo of the received time or the station's time in ACT_CON | echo of the received time | standard Ed.2 clause 7.4.x (text) |

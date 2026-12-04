@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check version matches tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest=$(jq -r .version custom_components/iec104/manifest.json)
+          test "$tag" = "$manifest" || { echo "tag $tag != manifest $manifest"; exit 1; }
+      - name: Build zip
+        run: cd custom_components/iec104 && zip -r "$GITHUB_WORKSPACE/iec104.zip" . -x '*__pycache__*'
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" iec104.zip --title "$GITHUB_REF_NAME" --generate-notes

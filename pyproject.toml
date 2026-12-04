@@ -1,6 +1,6 @@
 [project]
 name = "ha-iec104"
-version = "0.0.1"
+version = "0.1.0"
 description = "Home Assistant custom integration: IEC 60870-5-104 controlled station"
 license = "MIT"
 requires-python = ">=3.13"

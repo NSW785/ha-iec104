@@ -326,3 +326,38 @@ def test_station_config_validation() -> None:
         StationConfig(common_address=1, event_buffer_size=0)
     with pytest.raises(ValueError, match="duplicate"):
         ControlledStation(StationConfig(1), [POINTS[0], POINTS[0]])
+
+
+def test_unacknowledged_events_are_resent_after_reconnect() -> None:
+    station, conn = make()
+    gi_data = bytes.fromhex("01 01 14 00 01 00 01 00 00 01")
+    event1 = bytes.fromhex("0b 01 03 00 01 00 03 00 00 01 00 00")
+    event2 = bytes.fromhex("01 01 0b 00 01 00 01 00 00 01")  # COT 11
+    station.connection_closed(conn, [gi_data, event1, event2])
+    assert station.events_buffered == 2
+    station.update(3, 5)  # newer event goes after the requeued ones
+    other = FakeConn()
+    station.data_transfer_started(other)
+    assert other.sent[1:] == [
+        event1,
+        event2,
+        bytes.fromhex("0b 01 03 00 01 00 03 00 00 05 00 00"),
+    ]
+
+    # Stopped (redundancy switch-over) while another connection is active:
+    # never-sent events go straight to the active connection.
+    third = FakeConn()
+    station.data_transfer_stopped(third, [event1])
+    assert other.sent[-1] == event1
+
+
+def test_requeue_respects_buffer_size() -> None:
+    station = ControlledStation(StationConfig(1, event_buffer_size=2), POINTS)
+    station.update(3, 1)
+    conn = FakeConn()
+    events = [bytes([11, 1, 3, 0, 1, 0, 3, 0, 0, i, 0, 0]) for i in range(3)]
+    station.connection_closed(conn, events)
+    assert station.events_buffered == 2
+    assert station.statistics.buffer_overflows == 2
+    station.connection_closed(conn, [b"\x01"])  # too short: ignored
+    assert station.events_buffered == 2
