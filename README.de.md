@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/iec104/brand/dark_logo@2x.png">
+  <img alt="IEC 104" src="custom_components/iec104/brand/logo@2x.png" height="96">
+</picture>
+
 # IEC 60870-5-104 für Home Assistant
 
 [English](README.md)

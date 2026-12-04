@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/NSW785/ha-iec104/issues",
   "loggers": ["custom_components.iec104"],
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }
