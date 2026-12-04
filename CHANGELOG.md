@@ -9,6 +9,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Control direction (M4):
+  - ASDU codec for C_SC, C_DC, C_RC, C_SE (NA/NB/NC) and their
+    time-tagged variants (TA/TB/TC).
+  - Station: direct execute and select-before-operate per point (select
+    timeout 10 s, deactivation), ACT_CON after the application callback
+    returns (negative on error, timeout or invalid value), optional
+    ACT_TERM, return information (COT 11) on a linked status point,
+    optional rejection of QU/QL != 0 and of outdated time-tagged
+    commands. Commands with the test bit set are never executed.
+  - CommandBridge: commands and setpoints call Home Assistant services,
+    with defaults per domain (turn_on/off, open/close cover and valve,
+    press, increment/decrement, set_value, set_temperature) or a
+    configured service with extra service data; setpoints apply the
+    inverse of scale and offset.
+
 - Monitoring direction (M3):
   - CP56Time2a codec (UTC or local time with SU bit) and a table-driven
     ASDU codec for M_SP/M_DP/M_ME (NA, NB, NC and the time-tagged TB, TD,

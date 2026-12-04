@@ -12,12 +12,14 @@ from iec104proto import asdu as codec
 from iec104proto.asdu import (
     Asdu,
     ClockSync,
+    Command,
     DoublePoint,
     EndOfInitialization,
     FloatValue,
     Interrogation,
     NormalizedValue,
     ScaledValue,
+    Setpoint,
     SinglePoint,
     UnsupportedTypeError,
 )
@@ -221,7 +223,7 @@ def test_decode_rejects(hex_bytes: str) -> None:
 
 def test_decode_unsupported_type() -> None:
     with pytest.raises(UnsupportedTypeError):
-        codec.decode(bytes.fromhex("2d 01 06 00 01 00 01 00 00 01"))
+        codec.decode(bytes.fromhex("25 01 06 00 01 00 01 00 00 01"))  # M_IT_TB_1
 
 
 def test_header_and_mirror() -> None:
@@ -252,7 +254,7 @@ def test_encode_many_splits_at_length_limit() -> None:
 
 def test_fuzz_decode_raises_only_decode_error() -> None:
     rng = random.Random(104)
-    seeds = [bytes.fromhex(h) for _, h in VECTORS]
+    seeds = [bytes.fromhex(h) for _, h in VECTORS + COMMAND_VECTORS]
     for _ in range(20000):
         if rng.random() < 0.5:
             data = bytearray(rng.choice(seeds))
@@ -263,3 +265,82 @@ def test_fuzz_decode_raises_only_decode_error() -> None:
             data = bytearray(rng.randbytes(rng.randint(0, 40)))
         with contextlib.suppress(DecodeError):
             codec.decode(bytes(data))
+
+
+T = Cot.ACTIVATION
+COMMAND_VECTORS: list[tuple[Asdu, str]] = [
+    (
+        Asdu(TypeID.C_SC_NA_1, T, 1, (Command(5000, 1, select=True),)),
+        "2d 01 06 00 01 00 88 13 00 81",
+    ),
+    (
+        Asdu(TypeID.C_SC_NA_1, T, 1, (Command(1, 0, qualifier=1),)),
+        "2d 01 06 00 01 00 01 00 00 04",
+    ),
+    (Asdu(TypeID.C_DC_NA_1, T, 1, (Command(2, 2),)), "2e 01 06 00 01 00 02 00 00 02"),
+    (
+        Asdu(TypeID.C_RC_NA_1, T, 1, (Command(3, 1, select=True),)),
+        "2f 01 06 00 01 00 03 00 00 81",
+    ),
+    (
+        Asdu(TypeID.C_SE_NA_1, T, 1, (Setpoint(4, 0.25),)),
+        "30 01 06 00 01 00 04 00 00 00 20 00",
+    ),
+    (
+        Asdu(TypeID.C_SE_NB_1, T, 1, (Setpoint(5, -100, select=True),)),
+        "31 01 06 00 01 00 05 00 00 9c ff 80",
+    ),
+    (
+        Asdu(TypeID.C_SE_NC_1, T, 1, (Setpoint(6, 21.5),)),
+        "32 01 06 00 01 00 06 00 00 00 00 ac 41 00",
+    ),
+    (
+        Asdu(TypeID.C_SC_TA_1, T, 1, (Command(7, 1, time=TIME),)),
+        f"3a 01 06 00 01 00 07 00 00 01 {TIME_BYTES}",
+    ),
+    (
+        Asdu(TypeID.C_DC_TA_1, T, 1, (Command(9, 1, time=TIME),)),
+        f"3b 01 06 00 01 00 09 00 00 01 {TIME_BYTES}",
+    ),
+    (
+        Asdu(TypeID.C_RC_TA_1, T, 1, (Command(10, 2, time=TIME),)),
+        f"3c 01 06 00 01 00 0a 00 00 02 {TIME_BYTES}",
+    ),
+    (
+        Asdu(TypeID.C_SE_TA_1, T, 1, (Setpoint(11, -0.5, time=TIME),)),
+        f"3d 01 06 00 01 00 0b 00 00 00 c0 00 {TIME_BYTES}",
+    ),
+    (
+        Asdu(TypeID.C_SE_TB_1, T, 1, (Setpoint(12, 7, time=TIME),)),
+        f"3e 01 06 00 01 00 0c 00 00 07 00 00 {TIME_BYTES}",
+    ),
+    (
+        Asdu(TypeID.C_SE_TC_1, T, 1, (Setpoint(8, 1.0, qualifier=5, time=TIME),)),
+        f"3f 01 06 00 01 00 08 00 00 00 00 80 3f 05 {TIME_BYTES}",
+    ),
+]
+
+
+@pytest.mark.parametrize(("asdu", "hex_bytes"), COMMAND_VECTORS)
+def test_command_vectors(asdu: Asdu, hex_bytes: str) -> None:
+    raw = bytes.fromhex(hex_bytes)
+    assert asdu.encode() == raw
+    assert codec.decode(raw) == asdu
+
+
+def test_sco_reserved_bit_is_ignored() -> None:
+    raw = bytes.fromhex("2d 01 06 00 01 00 01 00 00 03")
+    assert codec.decode(raw).objects == (Command(1, 1),)
+
+
+@pytest.mark.parametrize(
+    "asdu",
+    [
+        Asdu(TypeID.C_DC_NA_1, T, 1, (Command(1, 4),)),
+        Asdu(TypeID.C_SC_NA_1, T, 1, (Command(1, 1, qualifier=32),)),
+        Asdu(TypeID.C_SE_NC_1, T, 1, (Setpoint(1, 1.0, qualifier=128),)),
+    ],
+)
+def test_command_encode_rejects(asdu: Asdu) -> None:
+    with pytest.raises(ValueError, match="range"):
+        asdu.encode()

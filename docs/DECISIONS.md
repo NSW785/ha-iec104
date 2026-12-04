@@ -220,3 +220,5 @@ until it is checked against IEC 60870-5-104 / -101 (Ed.2).
 | V-13 | Malformed ASDU (too short, wrong length) in an I-frame | dropped and logged, no reply, connection stays open | standard text and SCADA behaviour |
 | V-14 | CP56Time2a century | two-digit year interpreted as 2000-2099 | -101 clause 7.2.6.18 |
 | V-15 | Type IDs for GI and cyclic responses | always the type without time tag (1, 3, 9, 11, 13); time-tagged types only for spontaneous data | 104 clause 9 interoperability list, SCADA configuration |
+| V-16 | Command with test bit T=1 | never executed; negative ACT_CON with T mirrored | 104 Ed.2 test procedure, SCADA behaviour |
+| V-17 | Known IOA addressed with another command type (e.g. C_DC to a C_SC point); select on a direct-execute point; DCS/RCS 0 or 3 | COT 47 negative for the type mismatch; negative ACT_CON for the others | -101 clause 7.2.6.x and 7.4.x |

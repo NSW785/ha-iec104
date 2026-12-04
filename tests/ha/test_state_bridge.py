@@ -6,26 +6,13 @@ with the correct bytes.
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncGenerator
-from unittest.mock import patch
 
 import pytest
-from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.iec104.const import CONF_COMMON_ADDRESS, DOMAIN
 from custom_components.iec104.datapoints import Datapoint
 from custom_components.iec104.hub import Iec104Hub
-from custom_components.iec104.iec104proto import asdu as codec
-from custom_components.iec104.iec104proto.apci import (
-    FrameParser,
-    IFrame,
-    UFrame,
-    UFunction,
-    encode,
-)
 from custom_components.iec104.iec104proto.asdu import (
     Asdu,
     DoublePoint,
@@ -40,6 +27,7 @@ from custom_components.iec104.iec104proto.types import (
     Quality,
     TypeID,
 )
+from tests.ha.scada import Scada, connected_scada
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -53,38 +41,6 @@ DATAPOINTS = [
 ]
 
 
-class Scada:
-    """Raw APCI client: STARTDT, I-frames with sequence numbers, ASDU decoding."""
-
-    def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-        self.reader, self.writer = reader, writer
-        self.parser = FrameParser()
-        self.vs = self.vr = 0
-
-    async def frame(self) -> IFrame | UFrame:
-        async with asyncio.timeout(5):
-            while (frame := self.parser.next_frame()) is None:
-                self.parser.feed(await self.reader.read(4096))
-        assert isinstance(frame, IFrame | UFrame), frame
-        if isinstance(frame, IFrame):
-            self.vr = (frame.send_seq + 1) % 32768
-        return frame
-
-    async def asdu(self) -> Asdu:
-        frame = await self.frame()
-        assert isinstance(frame, IFrame)
-        return codec.decode(frame.asdu)
-
-    async def raw_asdu(self) -> bytes:
-        frame = await self.frame()
-        assert isinstance(frame, IFrame)
-        return frame.asdu
-
-    def send(self, asdu: bytes) -> None:
-        self.writer.write(encode(IFrame(self.vs, self.vr, asdu)))
-        self.vs += 1
-
-
 @pytest.fixture
 async def scada(hass: HomeAssistant) -> AsyncGenerator[tuple[Scada, Iec104Hub]]:
     hass.states.async_set("binary_sensor.door", "off")
@@ -92,24 +48,8 @@ async def scada(hass: HomeAssistant) -> AsyncGenerator[tuple[Scada, Iec104Hub]]:
     hass.states.async_set("cover.gate", "opening")
     hass.states.async_set("sensor.power", "12500")
     hass.states.async_set("climate.office", "heat", {"current_temperature": 21.4})
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_PORT: 0, CONF_COMMON_ADDRESS: 7, CONF_HOST: "127.0.0.1"},
-    )
-    entry.add_to_hass(hass)
-    with patch(
-        "custom_components.iec104.async_load_datapoints", return_value=DATAPOINTS
-    ):
-        assert await hass.config_entries.async_setup(entry.entry_id)
-    hub: Iec104Hub = entry.runtime_data
-    reader, writer = await asyncio.open_connection("127.0.0.1", hub.server.port)
-    client = Scada(reader, writer)
-    writer.write(encode(UFrame(UFunction.STARTDT_ACT)))
-    assert await client.frame() == UFrame(UFunction.STARTDT_CON)
-    assert (await client.asdu()).type_id is TypeID.M_EI_NA_1
-    yield client, hub
-    writer.close()
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    async with connected_scada(hass, DATAPOINTS) as client_hub:
+        yield client_hub
 
 
 async def test_general_interrogation_returns_all_points(

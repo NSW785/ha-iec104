@@ -99,8 +99,8 @@ def test_group_interrogation_and_deactivation_are_negative() -> None:
 @pytest.mark.parametrize(
     ("request_hex", "reply_hex"),
     [
-        # C_SC_NA_1 is not supported (yet): unknown type
-        ("2d 01 06 00 01 00 01 00 00 01", "2d 01 6c 00 01 00 01 00 00 01"),
+        # M_IT_TB_1 is not supported: unknown type
+        ("25 01 06 00 01 00 01 00 00 01", "25 01 6c 00 01 00 01 00 00 01"),
         # monitoring type in control direction: unknown type
         ("01 01 03 00 01 00 01 00 00 01", "01 01 6c 00 01 00 01 00 00 01"),
         # wrong common address
