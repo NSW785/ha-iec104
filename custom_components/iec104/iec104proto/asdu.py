@@ -26,7 +26,14 @@ from typing import Any, Final
 from . import cp56
 from .cp56 import Cp56Time
 from .errors import DecodeError
-from .types import GOOD, TIME_TAGGED, DoublePointValue, Quality, TypeID
+from .types import (
+    COMMAND_TIME_TAGGED,
+    GOOD,
+    TIME_TAGGED,
+    DoublePointValue,
+    Quality,
+    TypeID,
+)
 
 HEADER_LENGTH: Final = 6
 IOA_LENGTH: Final = 3
@@ -95,6 +102,32 @@ class FloatValue:
 
 
 @dataclass(frozen=True, slots=True)
+class Command:
+    """C_SC/C_DC/C_RC (NA and TA).
+
+    ``value`` is SCS (0/1), DCS or RCS (1 = OFF/LOWER, 2 = ON/HIGHER);
+    ``select`` is the S/E bit, ``qualifier`` QU (0..31).
+    """
+
+    ioa: int
+    value: int
+    select: bool = False
+    qualifier: int = 0
+    time: Cp56Time | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Setpoint:
+    """C_SE_NA/NB/NC (and TA/TB/TC); ``qualifier`` is QL (0..127)."""
+
+    ioa: int
+    value: float
+    select: bool = False
+    qualifier: int = 0
+    time: Cp56Time | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class EndOfInitialization:
     """M_EI_NA_1; COI = ``cause`` (bits 0-6) + ``local_change`` (bit 7)."""
 
@@ -132,7 +165,13 @@ type MeasuredObject = (
     SinglePoint | DoublePoint | NormalizedValue | ScaledValue | FloatValue
 )
 type InfoObject = (
-    MeasuredObject | EndOfInitialization | Interrogation | ClockSync | TestCommand
+    MeasuredObject
+    | Command
+    | Setpoint
+    | EndOfInitialization
+    | Interrogation
+    | ClockSync
+    | TestCommand
 )
 
 
@@ -207,6 +246,58 @@ def _dec_float(b: bytes, ioa: int) -> FloatValue:
     return FloatValue(ioa, value, Quality(qds))
 
 
+def _enc_co(o: Any) -> bytes:
+    if not 0 <= o.value <= 3 or not 0 <= o.qualifier <= 31:
+        raise ValueError(f"command value or qualifier out of range: {o!r}")
+    return bytes((o.value | o.qualifier << 2 | (0x80 if o.select else 0),))
+
+
+def _dec_sco(b: bytes, ioa: int) -> Command:
+    # Bit 1 of SCO is reserved; only bit 0 carries SCS.
+    return Command(ioa, b[0] & 0x01, bool(b[0] & 0x80), (b[0] >> 2) & 0x1F)
+
+
+def _dec_dco(b: bytes, ioa: int) -> Command:
+    return Command(ioa, b[0] & 0x03, bool(b[0] & 0x80), (b[0] >> 2) & 0x1F)
+
+
+def _qos(o: Any) -> int:
+    if not 0 <= o.qualifier <= 127:
+        raise ValueError(f"setpoint qualifier out of range: {o!r}")
+    return int(o.qualifier | (0x80 if o.select else 0))
+
+
+def _setpoint(ioa: int, value: float, qos: int) -> Setpoint:
+    return Setpoint(ioa, value, bool(qos & 0x80), qos & 0x7F)
+
+
+def _enc_se_nva(o: Any) -> bytes:
+    return struct.pack("<hB", normalized_to_raw(o.value)[0], _qos(o))
+
+
+def _dec_se_nva(b: bytes, ioa: int) -> Setpoint:
+    raw, qos = struct.unpack_from("<hB", b)
+    return _setpoint(ioa, raw / 32768, qos)
+
+
+def _enc_se_sva(o: Any) -> bytes:
+    return struct.pack("<hB", _scaled_to_raw(round(o.value))[0], _qos(o))
+
+
+def _dec_se_sva(b: bytes, ioa: int) -> Setpoint:
+    raw, qos = struct.unpack_from("<hB", b)
+    return _setpoint(ioa, raw, qos)
+
+
+def _enc_se_float(o: Any) -> bytes:
+    return struct.pack("<fB", o.value, _qos(o))
+
+
+def _dec_se_float(b: bytes, ioa: int) -> Setpoint:
+    value, qos = struct.unpack_from("<fB", b)
+    return _setpoint(ioa, value, qos)
+
+
 def _enc_ei(o: Any) -> bytes:
     return bytes(((o.cause & 0x7F) | (0x80 if o.local_change else 0),))
 
@@ -253,6 +344,12 @@ _BASE_CODECS: dict[TypeID, _Codec] = {
     TypeID.M_ME_NA_1: _Codec(NormalizedValue, 3, _enc_nva, _dec_nva),
     TypeID.M_ME_NB_1: _Codec(ScaledValue, 3, _enc_sva, _dec_sva),
     TypeID.M_ME_NC_1: _Codec(FloatValue, 5, _enc_float, _dec_float),
+    TypeID.C_SC_NA_1: _Codec(Command, 1, _enc_co, _dec_sco),
+    TypeID.C_DC_NA_1: _Codec(Command, 1, _enc_co, _dec_dco),
+    TypeID.C_RC_NA_1: _Codec(Command, 1, _enc_co, _dec_dco),
+    TypeID.C_SE_NA_1: _Codec(Setpoint, 3, _enc_se_nva, _dec_se_nva),
+    TypeID.C_SE_NB_1: _Codec(Setpoint, 3, _enc_se_sva, _dec_se_sva),
+    TypeID.C_SE_NC_1: _Codec(Setpoint, 5, _enc_se_float, _dec_se_float),
     TypeID.M_EI_NA_1: _Codec(EndOfInitialization, 1, _enc_ei, _dec_ei),
     TypeID.C_IC_NA_1: _Codec(Interrogation, 1, _enc_ic, _dec_ic),
     TypeID.C_CS_NA_1: _Codec(ClockSync, cp56.LENGTH, _enc_cs, _dec_cs),
@@ -260,9 +357,12 @@ _BASE_CODECS: dict[TypeID, _Codec] = {
 }
 _CODECS: dict[TypeID, _Codec] = {
     **_BASE_CODECS,
-    **{timed: _BASE_CODECS[base] for base, timed in TIME_TAGGED.items()},
+    **{
+        timed: _BASE_CODECS[base]
+        for base, timed in (TIME_TAGGED | COMMAND_TIME_TAGGED).items()
+    },
 }
-_TIMED = frozenset(TIME_TAGGED.values())
+_TIMED = frozenset(TIME_TAGGED.values()) | frozenset(COMMAND_TIME_TAGGED.values())
 
 
 def object_length(type_id: TypeID) -> int:

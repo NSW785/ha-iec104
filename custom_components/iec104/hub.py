@@ -10,10 +10,11 @@ from typing import Any
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
+from .commands import service_call
 from .converters import state_to_iec
 from .datapoints import Datapoint
 from .iec104proto.server import Iec104Server, ServerConfig
-from .iec104proto.station import ControlledStation, StationConfig
+from .iec104proto.station import CommandRequest, ControlledStation, StationConfig
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +24,8 @@ class Iec104Hub:
 
     StateBridge: entity state changes are converted and written into the
     station's process image, which sends them spontaneously.
+    CommandBridge: commands from the SCADA become service calls; the
+    station confirms them once the call returns.
     """
 
     def __init__(
@@ -40,11 +43,14 @@ class Iec104Hub:
         """
         self.hass = hass
         self.common_address = common_address
-        self.datapoints = list(datapoints)
+        self.datapoints = [dp for dp in datapoints if not dp.is_command]
+        self.commands = {dp.ioa: dp for dp in datapoints if dp.is_command}
         self.server = Iec104Server(ServerConfig(port=port, host=host))
         self.station = ControlledStation(
             StationConfig(common_address, groups=tuple(self.server.groups)),
             [dp.point_config() for dp in self.datapoints],
+            commands=[dp.command_config() for dp in self.commands.values()],
+            on_command=self._async_command,
         )
         self.server.handler = self.station
         self._by_entity: dict[str, list[Datapoint]] = defaultdict(list)
@@ -85,6 +91,13 @@ class Iec104Hub:
             value, quality = state_to_iec(dp, new_state)
             self.station.update(dp.ioa, value, quality, time)
 
+    async def _async_command(self, request: CommandRequest) -> None:
+        dp = self.commands[request.ioa]
+        domain, service, data = service_call(dp, request)
+        await self.hass.services.async_call(
+            domain, service, data, blocking=True, target={"entity_id": dp.entity_id}
+        )
+
     def diagnostics(self) -> dict[str, Any]:
         """Return server and station state for the diagnostics platform."""
         stats = self.server.statistics
@@ -98,6 +111,9 @@ class Iec104Hub:
             "last_error": stats.last_error,
             "station": {
                 "datapoints": len(self.datapoints),
+                "commands": len(self.commands),
+                "commands_executed": station.commands,
+                "commands_failed": station.commands_failed,
                 "interrogations": station.interrogations,
                 "events_sent": station.events_sent,
                 "events_buffered": self.station.events_buffered,

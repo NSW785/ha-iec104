@@ -18,6 +18,18 @@ class TypeID(enum.IntEnum):
     M_ME_TD_1 = 34
     M_ME_TE_1 = 35
     M_ME_TF_1 = 36
+    C_SC_NA_1 = 45
+    C_DC_NA_1 = 46
+    C_RC_NA_1 = 47
+    C_SE_NA_1 = 48
+    C_SE_NB_1 = 49
+    C_SE_NC_1 = 50
+    C_SC_TA_1 = 58
+    C_DC_TA_1 = 59
+    C_RC_TA_1 = 60
+    C_SE_TA_1 = 61
+    C_SE_TB_1 = 62
+    C_SE_TC_1 = 63
     M_EI_NA_1 = 70
     C_IC_NA_1 = 100
     C_CS_NA_1 = 103
@@ -32,6 +44,16 @@ TIME_TAGGED: dict[TypeID, TypeID] = {
     TypeID.M_ME_NB_1: TypeID.M_ME_TE_1,
     TypeID.M_ME_NC_1: TypeID.M_ME_TF_1,
 }
+# Command type without time tag -> variant with CP56Time2a.
+COMMAND_TIME_TAGGED: dict[TypeID, TypeID] = {
+    TypeID.C_SC_NA_1: TypeID.C_SC_TA_1,
+    TypeID.C_DC_NA_1: TypeID.C_DC_TA_1,
+    TypeID.C_RC_NA_1: TypeID.C_RC_TA_1,
+    TypeID.C_SE_NA_1: TypeID.C_SE_TA_1,
+    TypeID.C_SE_NB_1: TypeID.C_SE_TB_1,
+    TypeID.C_SE_NC_1: TypeID.C_SE_TC_1,
+}
+SETPOINT_TYPES = frozenset({TypeID.C_SE_NA_1, TypeID.C_SE_NB_1, TypeID.C_SE_NC_1})
 MEASURED_TYPES = frozenset({TypeID.M_ME_NA_1, TypeID.M_ME_NB_1, TypeID.M_ME_NC_1})
 
 
