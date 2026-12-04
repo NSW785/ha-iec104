@@ -9,6 +9,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Configuration and mapping (M5):
+  - Data points are stored per entry in `.storage/iec104.<entry_id>.datapoints`
+    with schema validation (unique IOAs, valid types, entity IDs,
+    services, feedback points).
+  - Options flow (menu): connection settings (bind address, k, w,
+    t1-t3, allowed clients, maximum connections, local time, end of
+    initialization, clock offset, qualifier check, select timeout), add,
+    edit and delete data points, import and export.
+  - YAML and CSV import/export of the data point list from/to files under
+    the configuration directory, as options flow steps and as the
+    services `iec104.import_datapoints` (replace or merge by IOA) and
+    `iec104.export_datapoints`. An import is applied only if every row is
+    valid; otherwise all row errors are reported.
+  - Translations (English, German) for the options flow and services.
+
 - Control direction (M4):
   - ASDU codec for C_SC, C_DC, C_RC, C_SE (NA/NB/NC) and their
     time-tagged variants (TA/TB/TC).

@@ -82,3 +82,8 @@ exclude_also = [
 # The HA test plugin ships without a py.typed marker.
 module = "pytest_homeassistant_custom_component.*"
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# PyYAML ships with Home Assistant but without type stubs.
+module = "yaml"
+ignore_missing_imports = true

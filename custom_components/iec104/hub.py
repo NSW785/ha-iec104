@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from datetime import UTC
 from typing import Any
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util import dt as dt_util
 
 from .commands import service_call
+from .const import CONF_ALLOWED_CLIENTS, CONF_LOCAL_TIME
 from .converters import state_to_iec
 from .datapoints import Datapoint
-from .iec104proto.server import Iec104Server, ServerConfig
+from .iec104proto.server import Iec104Server, ServerConfig, parse_networks
+from .iec104proto.session import ApciParameters
 from .iec104proto.station import CommandRequest, ControlledStation, StationConfig
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,20 +38,49 @@ class Iec104Hub:
         port: int,
         common_address: int,
         host: str | None = None,
+        *,
         datapoints: Iterable[Datapoint] = (),
+        options: Mapping[str, Any] | None = None,
     ) -> None:
         """Create the hub; call :meth:`async_start`.
 
         ``host`` is the bind address; None listens on all interfaces.
-        Raises ValueError if a data point is invalid.
+        ``options`` are the entry options (keys in const.py, named like the
+        protocol parameters). Raises ValueError if a value is invalid.
         """
+        options = options or {}
+
+        def pick(*names: str) -> dict[str, Any]:
+            return {name: options[name] for name in names if name in options}
+
         self.hass = hass
         self.common_address = common_address
-        self.datapoints = [dp for dp in datapoints if not dp.is_command]
-        self.commands = {dp.ioa: dp for dp in datapoints if dp.is_command}
-        self.server = Iec104Server(ServerConfig(port=port, host=host))
+        points = list(datapoints)
+        self.datapoints = [dp for dp in points if not dp.is_command]
+        self.commands = {dp.ioa: dp for dp in points if dp.is_command}
+        clients = str(options.get(CONF_ALLOWED_CLIENTS, "")).split(",")
+        self.server = Iec104Server(
+            ServerConfig(
+                port=port,
+                host=host,
+                apci=ApciParameters(**pick("k", "w", "t1", "t2", "t3")),
+                allowed_clients=parse_networks([c for c in clients if c.strip()]),
+                **pick("max_connections"),
+            )
+        )
+        local = options.get(CONF_LOCAL_TIME, False)
         self.station = ControlledStation(
-            StationConfig(common_address, groups=tuple(self.server.groups)),
+            StationConfig(
+                common_address,
+                groups=tuple(self.server.groups),
+                timezone=dt_util.get_default_time_zone() if local else UTC,
+                **pick(
+                    "send_end_of_init",
+                    "apply_clock_offset",
+                    "reject_qualifier",
+                    "select_timeout",
+                ),
+            ),
             [dp.point_config() for dp in self.datapoints],
             commands=[dp.command_config() for dp in self.commands.values()],
             on_command=self._async_command,

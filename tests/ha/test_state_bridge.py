@@ -117,7 +117,7 @@ async def test_state_change_sends_spontaneous_frame(
 
 async def test_events_are_buffered_until_startdt(hass: HomeAssistant) -> None:
     hass.states.async_set("binary_sensor.door", "off")
-    hub = Iec104Hub(hass, 0, 7, "127.0.0.1", [DATAPOINTS[0]])
+    hub = Iec104Hub(hass, 0, 7, "127.0.0.1", datapoints=[DATAPOINTS[0]])
     await hub.async_start()
     hass.states.async_set("binary_sensor.door", "on")
     await hass.async_block_till_done()

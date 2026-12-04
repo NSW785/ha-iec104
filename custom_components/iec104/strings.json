@@ -21,5 +21,184 @@
     "abort": {
       "already_configured": "A server on this port is already configured."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IEC 104 server",
+        "menu_options": {
+          "settings": "Connection settings",
+          "add_point": "Add data point",
+          "edit_point": "Edit data point",
+          "delete_point": "Delete data points",
+          "import_points": "Import data points (YAML/CSV)",
+          "export_points": "Export data points (YAML/CSV)"
+        }
+      },
+      "settings": {
+        "title": "Connection settings",
+        "data": {
+          "host": "Bind address",
+          "k": "k",
+          "w": "w",
+          "t1": "t1",
+          "t2": "t2",
+          "t3": "t3",
+          "allowed_clients": "Allowed clients",
+          "max_connections": "Maximum connections",
+          "local_time": "Time tags in local time",
+          "send_end_of_init": "Send end of initialization",
+          "apply_clock_offset": "Apply clock sync offset to time tags",
+          "reject_qualifier": "Reject commands with qualifier ≠ 0",
+          "select_timeout": "Select timeout"
+        },
+        "data_description": {
+          "host": "Empty: listen on all interfaces.",
+          "k": "Maximum unacknowledged I-frames sent (default 12).",
+          "w": "Acknowledge after this many received I-frames (default 8).",
+          "t1": "Timeout for acknowledgements (default 15 s).",
+          "t2": "Acknowledge after this time without data (default 10 s, less than t1).",
+          "t3": "Send a test frame after this idle time (default 20 s).",
+          "allowed_clients": "Comma separated IP addresses or networks (CIDR). Empty: allow all.",
+          "local_time": "Off: UTC. On: Home Assistant time zone with summer time bit."
+        }
+      },
+      "add_point": {
+        "title": "Add data point",
+        "data": {
+          "type_id": "Type"
+        }
+      },
+      "edit_point": {
+        "title": "Edit data point",
+        "data": {
+          "ioa": "Data point"
+        }
+      },
+      "point": {
+        "title": "Data point",
+        "description": "Type: {type_id}",
+        "data": {
+          "ioa": "Information object address (IOA)",
+          "entity_id": "Entity",
+          "attribute": "Attribute (instead of the state)",
+          "timestamp": "Send spontaneous changes with time tag",
+          "invert": "Invert",
+          "scale": "Scale",
+          "offset": "Offset",
+          "deadband_abs": "Deadband (absolute)",
+          "deadband_pct": "Deadband (% of range)",
+          "range_min": "Range minimum",
+          "range_max": "Range maximum",
+          "cyclic_s": "Cyclic interval (s, 0 = off)",
+          "select_before_operate": "Select before operate",
+          "act_term": "Send activation termination",
+          "feedback_ioa": "Status point IOA (return information)",
+          "service_on": "Service for ON / HIGHER",
+          "service_off": "Service for OFF / LOWER",
+          "service": "Service",
+          "service_data": "Additional service data",
+          "value_key": "Service data key for the value"
+        },
+        "data_description": {
+          "attribute": "Leave empty to use the entity state.",
+          "scale": "Monitoring: IEC value = HA value × scale + offset. Setpoints use the inverse.",
+          "deadband_abs": "In transmitted units. Empty: every change is sent.",
+          "service_on": "\"domain.service\" or just \"service\" of the entity's domain. Empty: default for the domain (e.g. turn_on, open_cover).",
+          "service": "Empty: set_value or set_temperature, depending on the domain.",
+          "feedback_ioa": "This monitoring point's next change after a command is sent with cause 11."
+        }
+      },
+      "delete_point": {
+        "title": "Delete data points",
+        "data": {
+          "ioa": "Data points"
+        }
+      },
+      "import_points": {
+        "title": "Import data points",
+        "description": "The file is checked completely first; if any row is invalid, nothing is changed.",
+        "data": {
+          "path": "File",
+          "replace": "Replace all data points"
+        },
+        "data_description": {
+          "path": "Path relative to the configuration directory, ending in .yaml or .csv.",
+          "replace": "Off: merge by IOA, imported rows win."
+        }
+      },
+      "export_points": {
+        "title": "Export data points",
+        "data": {
+          "path": "File"
+        },
+        "data_description": {
+          "path": "Path relative to the configuration directory, ending in .yaml or .csv."
+        }
+      }
+    },
+    "error": {
+      "invalid_apci": "Invalid protocol parameters (ranges, and t2 must be less than t1).",
+      "invalid_clients": "Invalid IP address or network.",
+      "invalid_point": "Invalid data point: {error}",
+      "duplicate_ioa": "This IOA is already used.",
+      "import_failed": "Import failed, nothing changed:\n{errors}",
+      "export_failed": "Export failed: {error}"
+    },
+    "abort": {
+      "no_points": "There are no data points yet.",
+      "export_done": "Exported {count} data points to {path}."
+    }
+  },
+  "selector": {
+    "type_id": {
+      "options": {
+        "m_sp_na_1": "Single point (M_SP_NA_1)",
+        "m_dp_na_1": "Double point (M_DP_NA_1)",
+        "m_me_na_1": "Measured value, normalized (M_ME_NA_1)",
+        "m_me_nb_1": "Measured value, scaled (M_ME_NB_1)",
+        "m_me_nc_1": "Measured value, float (M_ME_NC_1)",
+        "c_sc_na_1": "Single command (C_SC_NA_1)",
+        "c_dc_na_1": "Double command (C_DC_NA_1)",
+        "c_rc_na_1": "Regulating step command (C_RC_NA_1)",
+        "c_se_na_1": "Setpoint, normalized (C_SE_NA_1)",
+        "c_se_nb_1": "Setpoint, scaled (C_SE_NB_1)",
+        "c_se_nc_1": "Setpoint, float (C_SE_NC_1)"
+      }
+    }
+  },
+  "services": {
+    "import_datapoints": {
+      "name": "Import data points",
+      "description": "Imports data points from a YAML or CSV file in the configuration directory. If any row is invalid, nothing is changed.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Server",
+          "description": "The IEC 104 server entry."
+        },
+        "path": {
+          "name": "File",
+          "description": "Path relative to the configuration directory (.yaml or .csv)."
+        },
+        "replace": {
+          "name": "Replace",
+          "description": "Replace all data points; off merges by IOA."
+        }
+      }
+    },
+    "export_datapoints": {
+      "name": "Export data points",
+      "description": "Writes the data points to a YAML or CSV file in the configuration directory.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Server",
+          "description": "The IEC 104 server entry."
+        },
+        "path": {
+          "name": "File",
+          "description": "Path relative to the configuration directory (.yaml or .csv)."
+        }
+      }
+    }
   }
 }

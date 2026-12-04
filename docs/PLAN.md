@@ -130,9 +130,8 @@ possible.
 settings · add point · edit point (search by IOA or entity) · delete point ·
 import (file upload *or* path under `/config`) · export (writes a file under
 `/config` and shows the path).
-*To verify:* whether `selector.FileSelector` behaves in options flows as it
-does in config flows in HA 2026.x. If not, fall back to a path under
-`/config`.
+*Decided in M5:* import and export use a path under `/config` (no
+`FileSelector`), which works the same in the options flow and the services.
 
 **Diagnostic entities (per entry):**
 - `binary_sensor` *Connected* (≥ 1 client with STARTDT)
