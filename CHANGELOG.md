@@ -7,6 +7,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
+### Fixed
+
+- The *last error* diagnostic sensor (and the diagnostics download) now
+  also shows failed commands with their reason, for example a setpoint
+  outside the range of the target entity. Before, it showed only
+  connection errors.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

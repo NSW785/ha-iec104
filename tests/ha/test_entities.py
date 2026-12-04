@@ -46,7 +46,9 @@ async def test_diagnostic_entities(hass: HomeAssistant) -> None:
         assert values["commands_failed"] == "1"
         assert values["events_buffered"] == "0"
         assert values["buffer_overflows"] == "0"
-        assert values["last_error"] == "unknown"
+        assert values["last_error"] == "command 1 failed: Action x.y not found"
+        hub.server.statistics.record_error("newer server error")
+        assert (await states(hass, entry_id))["last_error"] == "newer server error"
 
         client.writer.close()
         await hub.server.stop()  # connection gone, totals keep counting closed ones
