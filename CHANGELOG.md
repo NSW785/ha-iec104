@@ -7,6 +7,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Data point changes (options flow, import service) are applied at runtime
+  without reloading the integration; connected SCADA systems stay connected.
+  New points appear with the next interrogation, changed points send their
+  new value spontaneously.
+
+### Added
+
+- Renamed entities are followed automatically; the data points keep their IOA.
+- Repair issue when mapped entities no longer exist, with a fix flow to pick
+  replacement entities or remove the affected data points.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added

@@ -9,6 +9,7 @@ from datetime import UTC
 from typing import Any
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
@@ -58,6 +59,9 @@ class Iec104Hub:
         points = list(datapoints)
         self.datapoints = [dp for dp in points if not dp.is_command]
         self.commands = {dp.ioa: dp for dp in points if dp.is_command}
+        self._by_entity: dict[str, list[Datapoint]] = defaultdict(list)
+        self._unsub: Callable[[], None] | None = None
+        self._started = False
         clients = str(options.get(CONF_ALLOWED_CLIENTS, "")).split(",")
         self.server = Iec104Server(
             ServerConfig(
@@ -86,10 +90,69 @@ class Iec104Hub:
             on_command=self._async_command,
         )
         self.server.handler = self.station
-        self._by_entity: dict[str, list[Datapoint]] = defaultdict(list)
+        self._index()
+
+    @property
+    def all_datapoints(self) -> list[Datapoint]:
+        """Return monitoring and command points, sorted by IOA."""
+        points = [*self.datapoints, *self.commands.values()]
+        return sorted(points, key=lambda dp: dp.ioa)
+
+    def _index(self) -> None:
+        self._by_entity = defaultdict(list)
         for dp in self.datapoints:
             self._by_entity[dp.entity_id].append(dp)
-        self._unsub: Callable[[], None] | None = None
+
+    def _load_state(self, dp: Datapoint, *, spontaneous: bool) -> None:
+        state = self.hass.states.get(dp.entity_id)
+        value, quality = state_to_iec(dp, state)
+        time = state.last_updated if state else None
+        self.station.update(dp.ioa, value, quality, time, spontaneous=spontaneous)
+
+    def _subscribe(self) -> None:
+        if self._unsub is not None:
+            self._unsub()
+            self._unsub = None
+        if self._by_entity:
+            self._unsub = async_track_state_change_event(
+                self.hass, list(self._by_entity), self._state_changed
+            )
+
+    @callback
+    def set_datapoints(self, points: Iterable[Datapoint]) -> None:
+        """Replace the data points at runtime; connections stay open.
+
+        New points take the current entity state silently (the SCADA learns
+        them with the next interrogation). Changed points that already
+        existed are re-evaluated and sent spontaneously if their value or
+        quality changes.
+
+        Raises:
+            ValueError: if the list is invalid; nothing is changed then.
+
+        """
+        points = list(points)
+        monitor = [dp for dp in points if not dp.is_command]
+        commands = {dp.ioa: dp for dp in points if dp.is_command}
+        self.station.set_points(
+            [dp.point_config() for dp in monitor],
+            [dp.command_config() for dp in commands.values()],
+        )
+        previous = {dp.ioa: dp for dp in self.datapoints}
+        self.datapoints, self.commands = monitor, commands
+        self._index()
+        if not self._started:
+            return
+        for dp in monitor:
+            before = previous.get(dp.ioa)
+            if before == dp:
+                continue
+            if before is not None and self.hass.states.get(dp.entity_id) is None:
+                # Renamed entity whose new state is not there yet: keep the
+                # last value instead of flashing IV; the state event follows.
+                continue
+            self._load_state(dp, spontaneous=before is not None)
+        self._subscribe()
 
     async def async_start(self) -> None:
         """Load current states, start the server and follow state changes.
@@ -97,22 +160,18 @@ class Iec104Hub:
         Raises OSError if the port cannot be bound.
         """
         for dp in self.datapoints:
-            state = self.hass.states.get(dp.entity_id)
-            value, quality = state_to_iec(dp, state)
-            time = state.last_updated if state else None
-            self.station.update(dp.ioa, value, quality, time, spontaneous=False)
+            self._load_state(dp, spontaneous=False)
         await self.server.start()
         self.station.start()
-        if self._by_entity:
-            self._unsub = async_track_state_change_event(
-                self.hass, list(self._by_entity), self._state_changed
-            )
+        self._started = True
+        self._subscribe()
 
     async def async_stop(self) -> None:
         """Stop following states, stop the server and close all connections."""
         if self._unsub is not None:
             self._unsub()
             self._unsub = None
+        self._started = False
         self.station.stop()
         await self.server.stop()
 
@@ -125,7 +184,9 @@ class Iec104Hub:
             self.station.update(dp.ioa, value, quality, time)
 
     async def _async_command(self, request: CommandRequest) -> None:
-        dp = self.commands[request.ioa]
+        dp = self.commands.get(request.ioa)
+        if dp is None:  # removed while the command was queued
+            raise HomeAssistantError(f"command point {request.ioa} was removed")
         domain, service, data = service_call(dp, request)
         await self.hass.services.async_call(
             domain, service, data, blocking=True, target={"entity_id": dp.entity_id}

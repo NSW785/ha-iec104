@@ -25,7 +25,7 @@ from .const import (
 )
 from .datapoints import datapoint_to_dict, validate_datapoints
 from .mapping_io import MappingError, async_export, async_import
-from .store import DatapointStore
+from .store import DatapointStore, async_save_and_apply
 
 _ENTRY_PATH = {vol.Required(ATTR_CONFIG_ENTRY_ID): str, vol.Required(ATTR_PATH): str}
 IMPORT_SCHEMA = vol.Schema(
@@ -37,7 +37,7 @@ EXPORT_SCHEMA = vol.Schema(_ENTRY_PATH)
 async def async_import_points(
     hass: HomeAssistant, entry: ConfigEntry, path: str, replace: bool
 ) -> int:
-    """Import a file into the entry's store and reload the entry.
+    """Import a file into the entry's store and apply it without a reload.
 
     ``replace`` False merges by IOA (imported rows win). Returns the number
     of stored points.
@@ -56,8 +56,7 @@ async def async_import_points(
         )
         if errors:
             raise MappingError(errors)
-    await store.async_save(points)
-    hass.config_entries.async_schedule_reload(entry.entry_id)
+    await async_save_and_apply(hass, entry, points)
     return len(points)
 
 

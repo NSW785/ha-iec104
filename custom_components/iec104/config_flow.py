@@ -49,7 +49,7 @@ from .iec104proto.session import ApciParameters
 from .iec104proto.types import MEASURED_TYPES, SETPOINT_TYPES, TypeID
 from .mapping_io import MappingError, async_export
 from .services import async_import_points
-from .store import DatapointStore
+from .store import DatapointStore, async_save_and_apply
 
 
 def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -369,8 +369,7 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
         if errors:
             placeholders["error"] = "; ".join(errors[:5])
             return None
-        await DatapointStore(self.hass, self.config_entry.entry_id).async_save(valid)
-        self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+        await async_save_and_apply(self.hass, self.config_entry, valid)
         return self.async_create_entry(data=dict(self.config_entry.options))
 
 

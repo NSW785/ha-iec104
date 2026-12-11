@@ -236,5 +236,24 @@
         "name": "Clock deviation"
       }
     }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "IEC 104 data points refer to missing entities",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Fix data points of {title}",
+            "description": "{count} data points of {title} refer to entities that no longer exist:\n\n{entities}\n\nChoose a replacement for each of them; the data points keep their IOA. Data points without a replacement are sent as invalid (IV) until you fix them, or they are removed if you select the option below.",
+            "data": {
+              "remove_unreplaced": "Remove data points without replacement"
+            }
+          }
+        },
+        "abort": {
+          "entry_removed": "The IEC 104 server was removed."
+        }
+      }
+    }
   }
 }

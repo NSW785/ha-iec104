@@ -236,5 +236,24 @@
         "name": "Uhrzeitabweichung"
       }
     }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "IEC-104-Datenpunkte verweisen auf fehlende Entitäten",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Datenpunkte von {title} reparieren",
+            "description": "{count} Datenpunkte von {title} verweisen auf Entitäten, die es nicht mehr gibt:\n\n{entities}\n\nWähle für jede eine Ersatz-Entität; die Datenpunkte behalten ihre IOA. Datenpunkte ohne Ersatz werden bis zur Korrektur als ungültig (IV) gemeldet oder, wenn du die Option unten wählst, entfernt.",
+            "data": {
+              "remove_unreplaced": "Datenpunkte ohne Ersatz entfernen"
+            }
+          }
+        },
+        "abort": {
+          "entry_removed": "Der IEC-104-Server wurde entfernt."
+        }
+      }
+    }
   }
 }

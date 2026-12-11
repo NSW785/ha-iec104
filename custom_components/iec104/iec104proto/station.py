@@ -300,26 +300,80 @@ class ControlledStation:
         self._monotonic = monotonic_clock
         self._on_command = on_command
         self._points: dict[int, _Point] = {}
-        now = clock()
+        self._commands: dict[int, CommandConfig] = {}
+        self._cyclic: list[_Cyclic] = []
+        self._rt = _Runtime(buffers={g: deque() for g in config.groups})
+        self._install(*self._build(points, commands))
+
+    # ----------------------------------------------------------- public API
+
+    def set_points(
+        self,
+        points: Iterable[PointConfig],
+        commands: Iterable[CommandConfig] = (),
+    ) -> None:
+        """Replace the point list at runtime, keeping connections open.
+
+        Points whose IOA and type stay the same keep their value, quality
+        and deadband reference; new points start invalid (IV). Pending
+        selections and return information of removed or changed command
+        points are discarded. Cyclic transmission restarts if it was
+        running.
+
+        Raises:
+            ValueError: on duplicate IOAs or an unknown ``feedback_ioa``;
+                nothing is changed then.
+
+        """
+        new_points, new_commands = self._build(points, commands)
+        rt = self._rt
+        for ioa, cc in list(self._commands.items()):
+            if new_commands.get(ioa) != cc:
+                rt.selections.pop(ioa, None)
+        for ioa in list(rt.returns):
+            if ioa not in new_points:
+                del rt.returns[ioa]
+        running = rt.timer is not None
+        if running:
+            assert rt.timer is not None
+            rt.timer.cancel()
+            rt.timer = None
+        self._install(new_points, new_commands)
+        if running:
+            self.start()
+
+    def _build(
+        self, points: Iterable[PointConfig], commands: Iterable[CommandConfig]
+    ) -> tuple[dict[int, _Point], dict[int, CommandConfig]]:
+        """Validate a point list and create its runtime state."""
+        built: dict[int, _Point] = {}
+        now = self._clock()
         for pc in points:
-            if pc.ioa in self._points:
+            if pc.ioa in built:
                 raise ValueError(f"duplicate IOA {pc.ioa}")
-            self._points[pc.ioa] = _Point(pc, _coerce(pc.type_id, 0), Quality.IV, now)
+            old = self._points.get(pc.ioa)
+            if old is not None and old.config.type_id is pc.type_id:
+                built[pc.ioa] = _Point(pc, old.value, old.quality, old.time, old.sent)
+            else:
+                built[pc.ioa] = _Point(pc, _coerce(pc.type_id, 0), Quality.IV, now)
+        cmds: dict[int, CommandConfig] = {}
+        for cc in commands:
+            if cc.ioa in built or cc.ioa in cmds:
+                raise ValueError(f"duplicate IOA {cc.ioa}")
+            if cc.feedback_ioa is not None and cc.feedback_ioa not in built:
+                raise ValueError(f"feedback IOA {cc.feedback_ioa} is no status point")
+            cmds[cc.ioa] = cc
+        return built, cmds
+
+    def _install(
+        self, points: dict[int, _Point], commands: dict[int, CommandConfig]
+    ) -> None:
+        self._points, self._commands = points, commands
         cyclic: dict[float, list[int]] = defaultdict(list)
-        for p in self._points.values():
+        for p in points.values():
             if p.config.cyclic_s:
                 cyclic[p.config.cyclic_s].append(p.config.ioa)
         self._cyclic = [_Cyclic(i, sorted(ioas)) for i, ioas in sorted(cyclic.items())]
-        self._rt = _Runtime(buffers={g: deque() for g in config.groups})
-        self._commands: dict[int, CommandConfig] = {}
-        for cc in commands:
-            if cc.ioa in self._points or cc.ioa in self._commands:
-                raise ValueError(f"duplicate IOA {cc.ioa}")
-            if cc.feedback_ioa is not None and cc.feedback_ioa not in self._points:
-                raise ValueError(f"feedback IOA {cc.feedback_ioa} is no status point")
-            self._commands[cc.ioa] = cc
-
-    # ----------------------------------------------------------- public API
 
     @property
     def events_buffered(self) -> int:
@@ -702,13 +756,13 @@ class ControlledStation:
     def _finish_return(self, ioa: int, ok: bool) -> None:
         ret = self._rt.returns.get(ioa)
         if ret is None or not ret.executing:
-            return
+            return  # also when the point list changed while executing
         if ok and not ret.changed:
             ret.executing = False
             ret.deadline = self._monotonic() + self.config.return_window
             return
         del self._rt.returns[ioa]
-        if ret.changed:
+        if ret.changed and ioa in self._points:
             self._emit(self._points[ioa], Cot.RETURN_REMOTE if ok else Cot.SPONTANEOUS)
 
     def _confirm(

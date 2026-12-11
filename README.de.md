@@ -56,8 +56,14 @@ hinzufügen, *IEC 60870-5-104* installieren, Home Assistant neu starten.
    - **Datenpunkte hinzufügen / bearbeiten / löschen.**
    - **Datenpunkte importieren / exportieren** (YAML oder CSV, siehe unten).
 
-Änderungen an Datenpunkten laden die Integration neu; verbundene
-SCADA-Systeme bauen die Verbindung neu auf.
+Änderungen an Datenpunkten wirken sofort, ohne die Integration neu zu
+laden: verbundene Leitsysteme bleiben verbunden. Neue Datenpunkte meldet die
+nächste Generalabfrage. Nur Verbindungseinstellungen laden die Integration neu.
+
+Umbenannte Entitäten werden automatisch nachgeführt. Wird eine zugeordnete
+Entität gelöscht, erscheint eine Reparaturmeldung (Einstellungen → System →
+Reparaturen), mit der du eine Ersatz-Entität wählst oder die Datenpunkte
+entfernst.
 
 ## Datenpunkte
 
