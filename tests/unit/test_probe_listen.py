@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+from unittest.mock import patch
 
 import pytest
 
@@ -37,5 +38,9 @@ def test_all_addresses() -> None:
 
 
 def test_unknown_host() -> None:
-    with pytest.raises(socket.gaierror):
+    # DNS is blocked in the Home Assistant test environment: simulate it.
+    with (
+        patch("socket.getaddrinfo", side_effect=socket.gaierror("unknown")),
+        pytest.raises(socket.gaierror),
+    ):
         probe_listen("host.invalid", 2404)
