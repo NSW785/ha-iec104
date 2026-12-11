@@ -12,14 +12,31 @@
           "port": "TCP-Port, auf dem der Server lauscht. Standard nach IEC 60870-5-104 ist 2404.",
           "common_address": "Stationsadresse, die in allen ASDUs verwendet wird (1-65534)."
         }
+      },
+      "reconfigure": {
+        "title": "Serveradresse ändern",
+        "description": "Ändert Port, gemeinsame Adresse oder Bind-Adresse und startet den Server neu. Verbundene Leitsysteme müssen sich neu verbinden.",
+        "data": {
+          "port": "TCP-Port",
+          "common_address": "Gemeinsame Adresse der ASDU (CA)",
+          "host": "Bind-Adresse"
+        },
+        "data_description": {
+          "port": "TCP-Port, auf dem der Server lauscht. Standard nach IEC 60870-5-104 ist 2404.",
+          "common_address": "Stationsadresse in allen ASDUs (1-65534).",
+          "host": "Leer: auf allen Schnittstellen lauschen. Sonst eine IP-Adresse oder ein Hostname dieses Rechners."
+        }
       }
     },
     "error": {
       "invalid_port": "Der Port muss zwischen 1 und 65535 liegen.",
-      "invalid_common_address": "Die gemeinsame Adresse muss zwischen 1 und 65534 liegen."
+      "invalid_common_address": "Die gemeinsame Adresse muss zwischen 1 und 65534 liegen.",
+      "port_in_use": "Der Port kann nicht verwendet werden: Er ist von einem anderen Programm belegt oder nicht erlaubt.",
+      "invalid_host": "Die Bind-Adresse lässt sich nicht auflösen."
     },
     "abort": {
-      "already_configured": "Ein Server auf diesem Port ist bereits eingerichtet."
+      "already_configured": "Ein Server auf diesem Port ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Serveradresse wurde geändert."
     }
   },
   "options": {
@@ -234,7 +251,12 @@
           "t2": "Quittung nach dieser Zeit ohne Daten (Standard 10 s, kleiner als t1).",
           "t3": "Testframe nach dieser Ruhezeit senden (Standard 20 s).",
           "allowed_clients": "Kommagetrennte IP-Adressen oder Netze (CIDR). Leer: alle erlauben.",
-          "local_time": "Aus: UTC. Ein: Zeitzone von Home Assistant mit Sommerzeit-Bit."
+          "local_time": "Aus: UTC. Ein: Zeitzone von Home Assistant mit Sommerzeit-Bit.",
+          "max_connections": "Wie viele Leitsystem-Verbindungen gleichzeitig angenommen werden (Standard 2, z. B. für ein redundantes Leitsystem).",
+          "send_end_of_init": "M_EI_NA_1 (Initialisierungsende) senden, wenn die Datenübertragung startet.",
+          "apply_clock_offset": "Nach einem Uhrzeitsynchronisationsbefehl werden Zeitstempel um die Abweichung zwischen Leitsystem und Home Assistant korrigiert.",
+          "reject_qualifier": "Befehle mit einem Qualifier ungleich 0 (kurzer/langer Impuls, Dauerbefehl) werden negativ beantwortet.",
+          "select_timeout": "Zeit zwischen Anwahl und Ausführung bei Befehlen mit Anwahl vor Ausführung (Standard 10 s)."
         }
       },
       "import_points": {
@@ -406,6 +428,20 @@
           "entry_removed": "Der IEC-104-Server wurde entfernt."
         }
       }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "{entry_id} ist kein IEC-104-Server."
+    },
+    "import_failed": {
+      "message": "Import fehlgeschlagen, nichts geändert ({count} Fehler): {errors}"
+    },
+    "export_failed": {
+      "message": "Export fehlgeschlagen: {error}"
+    },
+    "cannot_listen": {
+      "message": "TCP-Port {port} kann nicht geöffnet werden: {error}"
     }
   }
 }

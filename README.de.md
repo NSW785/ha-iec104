@@ -29,6 +29,15 @@ aufrufen.
 Unterstützte Typkennungen, Übertragungsursachen und Parameter:
 [docs/INTEROPERABILITY.md](docs/INTEROPERABILITY.md).
 
+## Anwendungsfälle
+
+- Zustände eines Gebäudes oder einer Anlage aus Home Assistant in einem
+  vorhandenen Leitsystem anzeigen: Türen, Alarme, Zähler, Temperaturen.
+- Geräte in Home Assistant von einer Leitstelle aus schalten und stellen:
+  Pumpen, Licht, Rollos, Heizungssollwerte, Szenen.
+- Einen Standort mit Home Assistant ohne zusätzliches Hardware-Gateway an
+  das Leitsystem eines Versorgers oder Facility-Managers anbinden.
+
 ## Voraussetzungen
 
 - Home Assistant 2026.9 oder neuer.
@@ -107,6 +116,12 @@ Entitäten oder einzelne Datenpunkte.
   Entität, Rückmeldung und einer Markierung für fehlende Entitäten (bis zu
   200 Zeilen; für die vollständige Liste exportieren).
 - **Datenpunkte importieren / exportieren** (YAML oder CSV, siehe unten).
+
+### Serveradresse ändern
+
+**Neu konfigurieren** an der Integration (Drei-Punkte-Menü) ändert TCP-Port,
+gemeinsame Adresse und Bind-Adresse. Ein neuer Port wird vor der Übernahme
+geprüft. Der Server startet neu; verbundene Leitsysteme verbinden sich neu.
 
 Änderungen an Datenpunkten wirken sofort, ohne die Integration neu zu
 laden: verbundene Leitsysteme bleiben verbunden. Neue Datenpunkte meldet die
@@ -222,23 +237,66 @@ data:
 - Befehle mit gesetztem Test-Bit werden nie ausgeführt und negativ
   bestätigt.
 
+## Wie Daten aktualisiert werden
+
+Die Integration arbeitet ereignisgesteuert. Eine Zustandsänderung einer
+zugeordneten Entität wird sofort an verbundene Leitsysteme gesendet (spontan,
+Ursache 3), unter Beachtung des Totbands; zyklische Datenpunkte zusätzlich
+in ihrem Intervall. Solange kein Leitsystem verbunden ist, werden Ereignisse
+gepuffert. Befehle des Leitsystems rufen den eingestellten Dienst direkt
+auf. Die Diagnose-Entitäten lesen den Serverzustand alle 30 Sekunden; sie
+erzeugen keinen Netzwerkverkehr.
+
 ## Diagnose
 
 Die Integration legt je Server ein Gerät mit Diagnose-Entitäten an: SCADA
 verbunden, Clients, empfangene/gesendete I-Frames, gepufferte Ereignisse,
 Pufferüberläufe, ausgeführte/fehlgeschlagene Befehle, letzter Fehler
 (Verbindung oder fehlgeschlagener Befehl) und
-Uhrzeitabweichung (aus der Uhrzeitsynchronisation). *Diagnose
-herunterladen* an der Integration liefert die Konfiguration (Adressen
-geschwärzt) und die Protokollzähler.
+Uhrzeitabweichung (aus der Uhrzeitsynchronisation). Die I-Frame-Zähler und
+die Uhrzeitabweichung sind standardmäßig deaktiviert; aktiviere sie bei
+Bedarf auf der Geräteseite. *Diagnose herunterladen* an der Integration
+liefert die Konfiguration (Adressen geschwärzt) und die Protokollzähler.
 
-## Einschränkungen (v0.1)
+## Fehlerbehebung
+
+- **„Der Port kann nicht verwendet werden“ bei der Einrichtung:** Ein
+  anderes Programm (oder ein anderer Server-Eintrag) lauscht auf dem Port,
+  oder Ports unter 1024 sind nicht erlaubt. Wähle einen anderen Port, zum
+  Beispiel 2404 oder 2405.
+- **Die Integration zeigt „Einrichtung wird wiederholt“:** Der Port war
+  nach einem Neustart nicht verfügbar. Gib den Port frei oder ändere ihn
+  mit *Neu konfigurieren*.
+- **Das Leitsystem kann sich nicht verbinden:** Prüfe die Firewall des
+  Rechners und in den Verbindungseinstellungen die erlaubten Clients und
+  die maximale Zahl der Verbindungen. *Letzter Fehler* zeigt abgewiesene
+  Verbindungen.
+- **Werte kommen als ungültig (IV) an:** Die Entität ist nicht verfügbar,
+  fehlt oder liefert keine Zahl. Eine fehlende Entität erzeugt außerdem eine
+  Reparaturmeldung.
+- **Befehle werden negativ beantwortet:** *Letzter Fehler* nennt die
+  Ursache, zum Beispiel einen nicht vorhandenen Dienst oder eine
+  abgelaufene Anwahl. Prüfe die Dienste auf der Datenpunkt-Seite.
+- Für Details aktiviere das Debug-Logging für `custom_components.iec104`
+  und lade die Diagnose herunter.
+
+## Entfernen
+
+1. Einstellungen → Geräte & Dienste → *IEC 60870-5-104* → Drei-Punkte-Menü
+   des Servers → **Löschen**. Der Server stoppt, und seine gespeicherten
+   Datenpunkte werden gelöscht. Exportiere sie vorher, wenn du sie behalten
+   möchtest.
+2. Um die Integration selbst zu entfernen, entferne sie in HACS (oder
+   lösche `custom_components/iec104`) und starte Home Assistant neu.
+
+## Bekannte Einschränkungen
 
 Nicht unterstützt: Client-Modus (Leitstelle), TLS (IEC 62351-3),
 Zählwerte, Bitmuster, Stufenstellungsmeldungen, Gruppenabfrage,
 Lesebefehl, Dateiübertragung, Speicherung des Ereignispuffers über
 Neustarts. Redundanzgruppen sind noch nicht in der Oberfläche einstellbar
-(eine Gruppe).
+(eine Gruppe). Der Messwert der Helligkeit eines Lichts ist ungültig,
+solange das Licht aus ist.
 
 ## Entwicklung
 

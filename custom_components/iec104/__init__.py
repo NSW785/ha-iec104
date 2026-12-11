@@ -59,7 +59,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: Iec104ConfigEntry) -> bo
         await hub.async_start()
     except OSError as err:
         raise ConfigEntryNotReady(
-            f"Cannot listen on TCP port {entry.data[CONF_PORT]}: {err}"
+            translation_domain=DOMAIN,
+            translation_key="cannot_listen",
+            translation_placeholders={
+                "port": str(entry.data[CONF_PORT]),
+                "error": str(err),
+            },
         ) from err
     entry.runtime_data = hub
     _async_track_entities(hass, entry)

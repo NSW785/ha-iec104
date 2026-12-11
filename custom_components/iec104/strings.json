@@ -12,14 +12,31 @@
           "port": "TCP port the server listens on. The IEC 60870-5-104 default is 2404.",
           "common_address": "Station address used in all ASDUs (1-65534)."
         }
+      },
+      "reconfigure": {
+        "title": "Change server address",
+        "description": "Changes port, common address or bind address and restarts the server. Connected SCADA systems have to reconnect.",
+        "data": {
+          "port": "TCP port",
+          "common_address": "Common address of ASDU (CA)",
+          "host": "Bind address"
+        },
+        "data_description": {
+          "port": "TCP port the server listens on. The IEC 60870-5-104 default is 2404.",
+          "common_address": "Station address used in all ASDUs (1-65534).",
+          "host": "Empty: listen on all interfaces. Otherwise an IP address or host name of this machine."
+        }
       }
     },
     "error": {
       "invalid_port": "The port must be between 1 and 65535.",
-      "invalid_common_address": "The common address must be between 1 and 65534."
+      "invalid_common_address": "The common address must be between 1 and 65534.",
+      "port_in_use": "The port cannot be used: it is in use by another program or not permitted.",
+      "invalid_host": "The bind address cannot be resolved."
     },
     "abort": {
-      "already_configured": "A server on this port is already configured."
+      "already_configured": "A server on this port is already configured.",
+      "reconfigure_successful": "The server address was changed."
     }
   },
   "options": {
@@ -234,7 +251,12 @@
           "t2": "Acknowledge after this time without data (default 10 s, less than t1).",
           "t3": "Send a test frame after this idle time (default 20 s).",
           "allowed_clients": "Comma separated IP addresses or networks (CIDR). Empty: allow all.",
-          "local_time": "Off: UTC. On: Home Assistant time zone with summer time bit."
+          "local_time": "Off: UTC. On: Home Assistant time zone with summer time bit.",
+          "max_connections": "How many SCADA connections are accepted at the same time (default 2, e.g. for a redundant SCADA).",
+          "send_end_of_init": "Send M_EI_NA_1 (end of initialization) when data transfer starts.",
+          "apply_clock_offset": "After a clock synchronization command, time tags are corrected by the deviation between SCADA and Home Assistant.",
+          "reject_qualifier": "Commands with a qualifier other than 0 (short/long pulse, persistent output) are answered negatively.",
+          "select_timeout": "Time between select and execute for select-before-operate commands (default 10 s)."
         }
       },
       "import_points": {
@@ -406,6 +428,20 @@
           "entry_removed": "The IEC 104 server was removed."
         }
       }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "{entry_id} is not an IEC 104 server."
+    },
+    "import_failed": {
+      "message": "Import failed, nothing was changed ({count} errors): {errors}"
+    },
+    "export_failed": {
+      "message": "Export failed: {error}"
+    },
+    "cannot_listen": {
+      "message": "Cannot listen on TCP port {port}: {error}"
     }
   }
 }

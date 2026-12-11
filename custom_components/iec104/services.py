@@ -56,7 +56,9 @@ def _entry(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:
     entry = hass.config_entries.async_get_entry(call.data[ATTR_CONFIG_ENTRY_ID])
     if entry is None or entry.domain != DOMAIN:
         raise ServiceValidationError(
-            f"{call.data[ATTR_CONFIG_ENTRY_ID]} is no IEC 104 config entry"
+            translation_domain=DOMAIN,
+            translation_key="entry_not_found",
+            translation_placeholders={"entry_id": call.data[ATTR_CONFIG_ENTRY_ID]},
         )
     return entry
 
@@ -72,7 +74,12 @@ def async_register_services(hass: HomeAssistant) -> None:
             )
         except MappingError as err:
             raise ServiceValidationError(
-                f"Import failed, nothing changed ({len(err.errors)} errors): {err}"
+                translation_domain=DOMAIN,
+                translation_key="import_failed",
+                translation_placeholders={
+                    "count": str(len(err.errors)),
+                    "errors": str(err),
+                },
             ) from err
         return {"datapoints": count}
 
@@ -82,7 +89,11 @@ def async_register_services(hass: HomeAssistant) -> None:
         try:
             file = await async_export(hass, call.data[ATTR_PATH], points)
         except MappingError as err:
-            raise ServiceValidationError(f"Export failed: {err}") from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="export_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
         result: dict[str, Any] = {"path": str(file), "datapoints": len(points)}
         return result
 

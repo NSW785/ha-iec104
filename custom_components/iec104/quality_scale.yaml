@@ -1,0 +1,97 @@
+# Integration Quality Scale, tracked voluntarily for this HACS integration
+# (hassfest only checks this file for core integrations).
+# https://contributors.home-assistant.io/core/integration-quality-scale/
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: Data points are pushed; only the diagnostic entities poll the hub (no I/O) every 30 s.
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: done
+    comment: No requirements; the protocol stack is part of the integration (iec104proto).
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
+  entity-event-setup:
+    status: exempt
+    comment: The entities subscribe to no events; they read the hub when polled.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure:
+    status: done
+    comment: The config and reconfigure flows check that the port can be bound.
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable:
+    status: exempt
+    comment: The entities describe the local server itself, which is always available while the entry is loaded.
+  integration-owner: done
+  log-when-unavailable:
+    status: exempt
+    comment: No external device or service is polled. SCADA connections are shown by a binary sensor and logged when they close.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The server has no credentials.
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: A server that SCADA systems connect to; there is nothing to discover.
+  discovery-update-info:
+    status: exempt
+    comment: No discovery.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: done
+    comment: SCADA compatibility is described in docs/INTEROPERABILITY.md.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: One device per config entry (the server).
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: One device per config entry, removed with the entry.
+
+  # Platinum
+  async-dependency:
+    status: done
+    comment: The protocol stack is pure asyncio (docs/DECISIONS.md, ADR-001).
+  inject-websession:
+    status: exempt
+    comment: No HTTP.
+  strict-typing: done

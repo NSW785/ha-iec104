@@ -27,6 +27,20 @@ async def states(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
     return result
 
 
+async def test_rarely_needed_entities_are_disabled(hass: HomeAssistant) -> None:
+    async with connected_scada(hass, []):
+        entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
+        disabled = {
+            entity.unique_id.removeprefix(f"{entry_id}_")
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(hass), entry_id
+            )
+            if entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        }
+    assert disabled == {"i_frames_received", "i_frames_sent", "clock_deviation"}
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_diagnostic_entities(hass: HomeAssistant) -> None:
     points = [Datapoint(1, "C_SC_NA_1", "switch.missing_service", service_on="x.y")]
     async with connected_scada(hass, points) as (client, hub):
