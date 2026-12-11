@@ -39,6 +39,8 @@ SETTINGS = {
     "reject_qualifier": False,
     "select_timeout": 10,
 }
+UPLOAD_ID = "0b4e7d4a-6f3c-4a8e-9d1b-2c5f8e7a9b10"
+MISSING_ID = "5d2c1b0a-9e8f-4d7c-8b6a-5f4e3d2c1b0a"
 POINTS = [
     Datapoint(1, "M_SP_NA_1", "binary_sensor.door"),
     Datapoint(2, "C_SC_NA_1", "switch.pump", feedback_ioa=1),
@@ -479,12 +481,12 @@ async def test_import_upload_merge(
 
     @contextmanager
     def uploaded(hass: HomeAssistant, file_id: str) -> Generator[Path]:
-        assert file_id == "abc"
+        assert file_id == UPLOAD_ID
         yield upload
 
     with patch("custom_components.iec104.mapping_io.process_uploaded_file", uploaded):
         result = await step(
-            hass, entry, "import_points", {"file": "abc", "replace": False}
+            hass, entry, "import_points", {"file": UPLOAD_ID, "replace": False}
         )
     assert result["step_id"] == "import_preview"
     assert result["description_placeholders"]["removed"] == "0"
@@ -492,7 +494,7 @@ async def test_import_upload_merge(
     assert [dp.ioa for dp in await stored(hass, entry)] == [1, 2, 9]
 
     result = await step(
-        hass, entry, "import_points", {"file": "missing", "replace": True}
+        hass, entry, "import_points", {"file": MISSING_ID, "replace": True}
     )
     assert result["errors"] == {"base": "import_failed"}
 
