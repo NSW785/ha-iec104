@@ -10,7 +10,12 @@ from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
 
-from .issues import MAX_LISTED, async_missing_entities, async_update_missing_issue
+from .issues import (
+    MAX_LISTED,
+    async_missing_entities,
+    async_update_missing_issue,
+    missing_placeholders,
+)
 from .store import DatapointStore, async_save_and_apply
 
 CONF_REMOVE_UNREPLACED = "remove_unreplaced"
@@ -44,7 +49,8 @@ class MissingEntitiesFlow(RepairsFlow):
         if entry is None:
             return self.async_abort(reason="entry_removed")
         points = await DatapointStore(self.hass, entry.entry_id).async_load()
-        missing = async_missing_entities(self.hass, points)[:MAX_LISTED]
+        all_missing = async_missing_entities(self.hass, points)
+        missing = all_missing[:MAX_LISTED]
         if not missing:
             async_update_missing_issue(self.hass, entry, points)
             return self.async_create_entry(data={})
@@ -73,5 +79,7 @@ class MissingEntitiesFlow(RepairsFlow):
         return self.async_show_form(
             step_id="confirm",
             data_schema=vol.Schema(schema),
-            description_placeholders={"title": entry.title},
+            description_placeholders=missing_placeholders(
+                entry.title, points, all_missing
+            ),
         )

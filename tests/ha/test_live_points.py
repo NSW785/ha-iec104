@@ -166,6 +166,8 @@ async def test_missing_entity_issue_and_repair(
     manager = repairs_flow_manager(hass)
     flow = await manager.async_init(DOMAIN, data={"issue_id": issue.issue_id})
     assert flow["type"] is FlowResultType.FORM
+    assert flow["description_placeholders"]["count"] == "2"
+    assert "sensor.gone" in flow["description_placeholders"]["entities"]
     assert {str(key) for key in flow["data_schema"].schema} >= {
         "sensor.old_meter",
         "sensor.gone",

@@ -240,12 +240,11 @@
   "issues": {
     "missing_entities": {
       "title": "IEC-104-Datenpunkte verweisen auf fehlende Entitäten",
-      "description": "{count} Datenpunkte von {title} verweisen auf Entitäten, die es nicht mehr gibt:\n\n{entities}\n\nSie werden an das Leitsystem als ungültig (IV) gemeldet. Wähle **Beheben**, um Ersatz-Entitäten zu wählen oder die Datenpunkte zu entfernen. Umbenannte Entitäten werden automatisch nachgeführt.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Datenpunkte von {title} reparieren",
-            "description": "Diese Entitäten gibt es nicht mehr. Wähle für jede eine Ersatz-Entität; die Datenpunkte behalten ihre IOA. Datenpunkte ohne Ersatz werden bis zur Korrektur als ungültig (IV) gemeldet oder, wenn du die Option unten wählst, entfernt.",
+            "description": "{count} Datenpunkte von {title} verweisen auf Entitäten, die es nicht mehr gibt:\n\n{entities}\n\nWähle für jede eine Ersatz-Entität; die Datenpunkte behalten ihre IOA. Datenpunkte ohne Ersatz werden bis zur Korrektur als ungültig (IV) gemeldet oder, wenn du die Option unten wählst, entfernt.",
             "data": {
               "remove_unreplaced": "Datenpunkte ohne Ersatz entfernen"
             }

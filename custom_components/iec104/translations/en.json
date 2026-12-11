@@ -244,7 +244,7 @@
         "step": {
           "confirm": {
             "title": "Fix data points of {title}",
-            "description": "These entities no longer exist. Choose a replacement for each of them; the data points keep their IOA. Data points without a replacement are sent as invalid (IV) until you fix them, or they are removed if you select the option below.",
+            "description": "{count} data points of {title} refer to entities that no longer exist:\n\n{entities}\n\nChoose a replacement for each of them; the data points keep their IOA. Data points without a replacement are sent as invalid (IV) until you fix them, or they are removed if you select the option below.",
             "data": {
               "remove_unreplaced": "Remove data points without replacement"
             }
@@ -253,8 +253,7 @@
         "abort": {
           "entry_removed": "The IEC 104 server was removed."
         }
-      },
-      "description": "{count} data points of {title} refer to entities that no longer exist:\n\n{entities}\n\nThey are sent to the SCADA system as invalid (IV). Select **Fix** to choose replacement entities or remove the data points. Renamed entities are followed automatically."
+      }
     }
   }
 }

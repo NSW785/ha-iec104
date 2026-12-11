@@ -44,6 +44,20 @@ def async_missing_entities(
     )
 
 
+def missing_placeholders(
+    title: str, points: Iterable[Datapoint], missing: list[str]
+) -> dict[str, str]:
+    """Return the placeholders shared by the issue and its fix flow."""
+    listed = [f"- `{entity}`" for entity in missing[:MAX_LISTED]]
+    if len(missing) > MAX_LISTED:
+        listed.append(f"- … (+{len(missing) - MAX_LISTED})")
+    return {
+        "title": title,
+        "count": str(sum(dp.entity_id in missing for dp in points)),
+        "entities": "\n".join(listed),
+    }
+
+
 @callback
 def async_update_missing_issue(
     hass: HomeAssistant,
@@ -58,9 +72,6 @@ def async_update_missing_issue(
     if not missing:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return missing
-    listed = [f"- `{entity}`" for entity in missing[:MAX_LISTED]]
-    if len(missing) > MAX_LISTED:
-        listed.append(f"- … (+{len(missing) - MAX_LISTED})")
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -69,11 +80,7 @@ def async_update_missing_issue(
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_MISSING_ENTITIES,
-        translation_placeholders={
-            "title": entry.title,
-            "count": str(sum(dp.entity_id in missing for dp in points)),
-            "entities": "\n".join(listed),
-        },
+        translation_placeholders=missing_placeholders(entry.title, points, missing),
         data={"entry_id": entry.entry_id},
     )
     return missing
