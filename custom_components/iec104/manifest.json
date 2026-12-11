@@ -1,6 +1,7 @@
 {
   "domain": "iec104",
   "name": "IEC 60870-5-104",
+  "after_dependencies": ["file_upload"],
   "codeowners": ["@NSW785"],
   "config_flow": true,
   "dependencies": [],

@@ -31,6 +31,7 @@
           "add_entities": "Add entities",
           "edit_entity": "Edit entity or data point",
           "remove_entities": "Remove entities or data points",
+          "list_points": "Show data point list",
           "add_point": "Add single data point (expert)",
           "import_points": "Import data points (YAML/CSV)",
           "export_points": "Export data points (YAML/CSV)",
@@ -238,14 +239,16 @@
       },
       "import_points": {
         "title": "Import data points",
-        "description": "The file is checked completely first; if any row is invalid, nothing is changed.",
+        "description": "Upload a file or name one in the configuration directory. The file is checked completely first; you see the changes before they are saved.",
         "data": {
-          "path": "File",
+          "file": "File upload",
+          "path": "File in the configuration directory",
           "replace": "Replace all data points"
         },
         "data_description": {
-          "path": "Path relative to the configuration directory, ending in .yaml or .csv.",
-          "replace": "Off: merge by IOA, imported rows win."
+          "file": "YAML (.yaml, .yml) or CSV (.csv), as written by the export.",
+          "path": "Instead of an upload: path relative to the configuration directory, e.g. iec104/datapoints.yaml.",
+          "replace": "Off: merge by IOA, imported rows win and the other data points stay."
         }
       },
       "export_points": {
@@ -255,6 +258,21 @@
         },
         "data_description": {
           "path": "Path relative to the configuration directory, ending in .yaml or .csv."
+        }
+      },
+      "import_preview": {
+        "title": "Check import",
+        "description": "{added} new, {changed} changed, {removed} removed. Afterwards there are {total} data points.\n\n{details}\n\n({shown} of {lines} changes listed.)",
+        "menu_options": {
+          "import_apply": "Apply",
+          "import_points": "Back to the file selection"
+        }
+      },
+      "list_points": {
+        "title": "Data point list",
+        "description": "{shown} of {count} data points. Export them for the complete list. ↩ = return information to, ⚠️ = entity missing.\n\n| IOA | Type | Entity | Details |\n|---|---|---|---|\n{table}",
+        "menu_options": {
+          "init": "Back to the menu"
         }
       }
     },
@@ -268,7 +286,8 @@
       "no_entities": "Choose at least one entity, device or area.",
       "nothing_to_add": "None of the chosen entities can be mapped automatically (already mapped, not numeric or not supported).",
       "nothing_selected": "Choose an entity or a data point.",
-      "unknown_service": "Unknown service: {error}"
+      "unknown_service": "Unknown service: {error}",
+      "one_source": "Upload a file or enter a path, not both."
     },
     "abort": {
       "no_points": "There are no data points yet.",
