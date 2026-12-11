@@ -26,13 +26,186 @@
     "step": {
       "init": {
         "title": "IEC 104 server",
+        "description": "{count} data points: {monitoring} monitoring, {commands} commands and setpoints. IOAs in use: {range}.",
         "menu_options": {
-          "settings": "Connection settings",
-          "add_point": "Add data point",
-          "edit_point": "Edit data point",
-          "delete_point": "Delete data points",
+          "add_entities": "Add entities",
+          "edit_entity": "Edit entity or data point",
+          "remove_entities": "Remove entities or data points",
+          "add_point": "Add single data point (expert)",
           "import_points": "Import data points (YAML/CSV)",
-          "export_points": "Export data points (YAML/CSV)"
+          "export_points": "Export data points (YAML/CSV)",
+          "addresses": "Address and default settings",
+          "settings": "Connection settings"
+        }
+      },
+      "add_entities": {
+        "title": "Add entities",
+        "description": "Choose entities, devices or areas. Suitable data points are proposed automatically; you see them before anything is saved.",
+        "data": {
+          "entities": "Entities",
+          "devices": "Devices",
+          "areas": "Areas",
+          "brightness": "Include light brightness"
+        },
+        "data_description": {
+          "entities": "Only supported entities without data points are offered.",
+          "devices": "All supported entities of the device, without configuration and diagnostic entities.",
+          "areas": "All supported entities in the area, without configuration and diagnostic entities.",
+          "brightness": "Dimmable lights also get a measured value and a setpoint for the brightness in percent. The measured value is invalid while the light is off."
+        }
+      },
+      "add_preview": {
+        "title": "Proposed data points",
+        "description": "{count} new data points:\n\n| Entity | Entity ID | Type | IOA |\n|---|---|---|---|\n{table}\n\n⚠️ = the address range is full, the IOA lies behind it.",
+        "menu_options": {
+          "add_apply": "Apply",
+          "add_adjust": "Adjust individually",
+          "add_entities": "Back to the selection"
+        }
+      },
+      "add_point": {
+        "title": "Add single data point",
+        "description": "For mappings the automatic proposal does not make, e.g. a regulating step command or an attribute of any entity.",
+        "data": {
+          "entity": "Entity",
+          "type_id": "Type"
+        },
+        "data_description": {
+          "entity": "Any entity.",
+          "type_id": "On the next page you set the IOA and all details."
+        }
+      },
+      "edit_entity": {
+        "title": "Edit",
+        "description": "Choose an entity to edit all of its data points, or a single data point.",
+        "data": {
+          "entity": "Entity",
+          "point": "Data point"
+        },
+        "data_description": {
+          "entity": "Only entities with data points are offered.",
+          "point": "Also for data points whose entity no longer exists."
+        }
+      },
+      "remove_entities": {
+        "title": "Remove",
+        "description": "Removes all data points of the chosen entities and the chosen single data points. Return information links to removed status points are cleared.",
+        "data": {
+          "entities": "Entities",
+          "points": "Data points"
+        },
+        "data_description": {
+          "entities": "All data points of these entities are removed.",
+          "points": "Single data points."
+        }
+      },
+      "point": {
+        "title": "{entity}: data point {number} of {total}",
+        "description": "`{entity_id}`",
+        "data": {
+          "ioa": "Information object address (IOA)",
+          "type_id": "Type",
+          "timestamp": "Send changes with time tag",
+          "invert": "Invert",
+          "feedback_ioa": "Return information to"
+        },
+        "data_description": {
+          "ioa": "Unique address of this point at the station.",
+          "type_id": "Only the types of the same kind are offered.",
+          "timestamp": "Spontaneous changes are sent with a CP56Time2a time tag (e.g. M_SP_TB_1 instead of M_SP_NA_1).",
+          "invert": "Swap on and off (open and closed).",
+          "feedback_ioa": "This status point's next change after a command is sent with cause 11 (return information caused by a remote command)."
+        },
+        "sections": {
+          "execution": {
+            "name": "Execution",
+            "data": {
+              "select_before_operate": "Select before operate",
+              "act_term": "Send activation termination",
+              "invert": "Invert"
+            },
+            "data_description": {
+              "select_before_operate": "The command is only executed after a select (S/E bit) within the select timeout.",
+              "act_term": "Send ACT_TERM after the service call finished.",
+              "invert": "Swap ON and OFF."
+            }
+          },
+          "services": {
+            "name": "Services",
+            "data": {
+              "service_on": "Service for ON / HIGHER",
+              "service_off": "Service for OFF / LOWER",
+              "service": "Service",
+              "value_key": "Service data key for the value",
+              "service_data": "Additional service data"
+            },
+            "data_description": {
+              "service_on": "Empty: default for the domain (e.g. turn_on, open_cover). A service of another domain as \"domain.service\".",
+              "service_off": "Empty: default for the domain (e.g. turn_off, close_cover).",
+              "service": "Empty: set_value or set_temperature, depending on the domain.",
+              "value_key": "Empty: value, or temperature for climate and water heaters.",
+              "service_data": "Sent with every call, e.g. transition: 2."
+            }
+          },
+          "transmission": {
+            "name": "Transmission",
+            "data": {
+              "deadband_abs": "Deadband (absolute)",
+              "deadband_pct": "Deadband (% of range)",
+              "cyclic_s": "Cyclic interval"
+            },
+            "data_description": {
+              "deadband_abs": "Changes smaller than this are not sent spontaneously. In transmitted units.",
+              "deadband_pct": "Relative to range minimum and maximum (scaling section).",
+              "cyclic_s": "Send this value periodically with cause 1, in seconds. 0 or empty: off."
+            }
+          },
+          "scaling": {
+            "name": "Scaling",
+            "data": {
+              "scale": "Scale",
+              "offset": "Offset",
+              "range_min": "Range minimum",
+              "range_max": "Range maximum"
+            },
+            "data_description": {
+              "scale": "Monitoring: IEC value = HA value × scale + offset. Setpoints use the inverse.",
+              "offset": "Added after scaling.",
+              "range_min": "For the percent deadband and normalized values.",
+              "range_max": "For the percent deadband and normalized values."
+            }
+          },
+          "advanced": {
+            "name": "Advanced",
+            "data": {
+              "attribute": "Attribute",
+              "entity_id": "Entity"
+            },
+            "data_description": {
+              "attribute": "Use this attribute instead of the entity state.",
+              "entity_id": "Map the point to a different entity."
+            }
+          }
+        }
+      },
+      "addresses": {
+        "title": "Address and default settings",
+        "description": "Apply to new data points only; existing points keep their addresses. No reload needed.",
+        "data": {
+          "ioa_start_status": "Start IOA, status points",
+          "ioa_start_measured": "Start IOA, measured values",
+          "ioa_start_command": "Start IOA, commands",
+          "ioa_start_setpoint": "Start IOA, setpoints",
+          "measured_format": "Format of measured values",
+          "default_timestamp": "Time tag for spontaneous changes"
+        },
+        "data_description": {
+          "ioa_start_status": "Single and double points get the next free IOA from here.",
+          "ioa_start_measured": "Measured values get the next free IOA from here.",
+          "ioa_start_command": "Single, double and regulating step commands.",
+          "ioa_start_setpoint": "Setpoint commands.",
+          "measured_format": "Setpoints use the matching format.",
+          "default_timestamp": "New status points and measured values send changes with time tag."
         }
       },
       "settings": {
@@ -63,58 +236,6 @@
           "local_time": "Off: UTC. On: Home Assistant time zone with summer time bit."
         }
       },
-      "add_point": {
-        "title": "Add data point",
-        "data": {
-          "type_id": "Type"
-        }
-      },
-      "edit_point": {
-        "title": "Edit data point",
-        "data": {
-          "ioa": "Data point"
-        }
-      },
-      "point": {
-        "title": "Data point",
-        "description": "Type: {type_id}",
-        "data": {
-          "ioa": "Information object address (IOA)",
-          "entity_id": "Entity",
-          "attribute": "Attribute (instead of the state)",
-          "timestamp": "Send spontaneous changes with time tag",
-          "invert": "Invert",
-          "scale": "Scale",
-          "offset": "Offset",
-          "deadband_abs": "Deadband (absolute)",
-          "deadband_pct": "Deadband (% of range)",
-          "range_min": "Range minimum",
-          "range_max": "Range maximum",
-          "cyclic_s": "Cyclic interval (s, 0 = off)",
-          "select_before_operate": "Select before operate",
-          "act_term": "Send activation termination",
-          "feedback_ioa": "Status point IOA (return information)",
-          "service_on": "Service for ON / HIGHER",
-          "service_off": "Service for OFF / LOWER",
-          "service": "Service",
-          "service_data": "Additional service data",
-          "value_key": "Service data key for the value"
-        },
-        "data_description": {
-          "attribute": "Leave empty to use the entity state.",
-          "scale": "Monitoring: IEC value = HA value × scale + offset. Setpoints use the inverse.",
-          "deadband_abs": "In transmitted units. Empty: every change is sent.",
-          "service_on": "\"domain.service\" or just \"service\" of the entity's domain. Empty: default for the domain (e.g. turn_on, open_cover).",
-          "service": "Empty: set_value or set_temperature, depending on the domain.",
-          "feedback_ioa": "This monitoring point's next change after a command is sent with cause 11."
-        }
-      },
-      "delete_point": {
-        "title": "Delete data points",
-        "data": {
-          "ioa": "Data points"
-        }
-      },
       "import_points": {
         "title": "Import data points",
         "description": "The file is checked completely first; if any row is invalid, nothing is changed.",
@@ -143,11 +264,16 @@
       "invalid_point": "Invalid data point: {error}",
       "duplicate_ioa": "This IOA is already used.",
       "import_failed": "Import failed, nothing changed:\n{errors}",
-      "export_failed": "Export failed: {error}"
+      "export_failed": "Export failed: {error}",
+      "no_entities": "Choose at least one entity, device or area.",
+      "nothing_to_add": "None of the chosen entities can be mapped automatically (already mapped, not numeric or not supported).",
+      "nothing_selected": "Choose an entity or a data point.",
+      "unknown_service": "Unknown service: {error}"
     },
     "abort": {
       "no_points": "There are no data points yet.",
-      "export_done": "Exported {count} data points to {path}."
+      "export_done": "Exported {count} data points to {path}.",
+      "save_failed": "The data points could not be saved: {error}"
     }
   },
   "selector": {
@@ -164,6 +290,13 @@
         "c_se_na_1": "Setpoint, normalized (C_SE_NA_1)",
         "c_se_nb_1": "Setpoint, scaled (C_SE_NB_1)",
         "c_se_nc_1": "Setpoint, float (C_SE_NC_1)"
+      }
+    },
+    "skip_reason": {
+      "options": {
+        "unsupported": "not supported",
+        "not_numeric": "not numeric, skipped",
+        "mapped": "already mapped"
       }
     }
   },

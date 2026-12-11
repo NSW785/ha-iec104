@@ -44,13 +44,58 @@ Supported type IDs, causes and parameters: [docs/INTEROPERABILITY.md](docs/INTER
 
 1. Settings → Devices & services → Add integration → *IEC 60870-5-104*.
 2. Enter the TCP port and the common address (CA, 1–65534).
-3. Open **Configure** on the integration to reach the menu:
-   - **Connection settings:** bind address, k, w, t1–t3, allowed clients
-     (IPs or CIDR networks), maximum connections, time tags in local time,
-     end of initialization, clock synchronization offset, rejection of
-     commands with a qualifier, select timeout.
-   - **Add / edit / delete data points.**
-   - **Import / export data points** (YAML or CSV, see below).
+3. Open **Configure** on the integration to reach the menu. It shows how
+   many data points exist and which IOAs are in use.
+
+### Adding entities
+
+**Add entities** lets you pick entities, whole devices or areas. Each entity
+gets suitable data points automatically, and commands are linked to their
+status point (return information). A preview lists every proposed point with
+its type and IOA before anything is saved; choose **Apply**, or **Adjust
+individually** to go through one page per point.
+
+| Entity | Monitoring | Command / setpoint |
+|---|---|---|
+| `binary_sensor`, `device_tracker`, `person` | single point | – |
+| `switch`, `light`, `fan`, `input_boolean`, `siren`, `automation` | single point | single command (turn_on/off) |
+| `cover`, `valve` | double point | double command (open/close) |
+| `button`, `input_button`, `scene`, `script` | – | single command |
+| `sensor` with numbers | measured value | – |
+| `number`, `input_number` | measured value | setpoint (set_value) |
+| `climate`, `water_heater` | measured values of the current and the target temperature | setpoint (set_temperature) |
+| dimmable `light` (optional) | + brightness in % | + setpoint (brightness_pct) |
+
+Other entities (for example text sensors or locks) are listed as not
+supported. **Add single data point (expert)** maps any entity with any type,
+for example a regulating step command or an attribute.
+
+IOAs come from the **address and default settings**: new status points
+start at 1, measured values at 10001, commands at 20001 and setpoints at
+30001; each gets the next free address of its range. There you also choose
+the format of measured values (floating point by default; scaled or
+normalized) and whether changes are sent with time tag (default: on). If a
+range is full, the preview marks the IOA with ⚠️.
+
+### Editing and removing
+
+**Edit entity or data point** shows the pages of all points of an entity, or
+of a single point. Each page shows the IOA, the type and the most important
+options; transmission, scaling, execution, services and advanced options are
+in collapsible sections. Services are offered as a list of the services of
+the entity's domain and checked when saving. If you move a status point to
+a new IOA, commands that report back on it follow.
+
+**Remove entities or data points** removes all points of entities, or
+single points.
+
+### Other menu entries
+
+- **Connection settings:** bind address, k, w, t1–t3, allowed clients
+  (IPs or CIDR networks), maximum connections, time tags in local time,
+  end of initialization, clock synchronization offset, rejection of
+  commands with a qualifier, select timeout.
+- **Import / export data points** (YAML or CSV, see below).
 
 Changes to data points take effect immediately, without reloading the
 integration: connected SCADA systems stay connected. New points are reported
