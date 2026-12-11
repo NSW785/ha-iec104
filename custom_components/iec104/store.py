@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .datapoints import Datapoint, datapoint_to_dict, validate_datapoints
+from .issues import async_update_missing_issue
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,3 +43,21 @@ class DatapointStore:
     async def async_remove(self) -> None:
         """Delete the storage file."""
         await self._store.async_remove()
+
+
+async def async_save_and_apply(
+    hass: HomeAssistant, entry: ConfigEntry, points: list[Datapoint]
+) -> None:
+    """Store the points and apply them to a loaded entry without a reload.
+
+    The SCADA connection stays open (docs/SETUP_UX.md, 3.6).
+
+    Raises:
+        ValueError: if the running station rejects the list; nothing is
+            stored then.
+
+    """
+    if entry.state is ConfigEntryState.LOADED:
+        entry.runtime_data.set_datapoints(points)
+    await DatapointStore(hass, entry.entry_id).async_save(points)
+    async_update_missing_issue(hass, entry, points)

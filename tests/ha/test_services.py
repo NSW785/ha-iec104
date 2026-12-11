@@ -51,10 +51,11 @@ def hub(entry: MockConfigEntry) -> Iec104Hub:
     return result
 
 
-async def test_import_reloads_with_points_and_export(
+async def test_import_applies_without_reload_and_export(
     hass: HomeAssistant, entry: MockConfigEntry, tmp_path: Path
 ) -> None:
-    assert hub(entry).server.config.apci.k == 6  # options reach the server
+    running = hub(entry)
+    assert running.server.config.apci.k == 6  # options reach the server
     assert str(hub(entry).station.config.timezone) == hass.config.time_zone
     (tmp_path / "points.yaml").write_text(YAML, encoding="utf-8")
     response = await hass.services.async_call(
@@ -65,7 +66,8 @@ async def test_import_reloads_with_points_and_export(
         return_response=True,
     )
     assert response == {"datapoints": 2}
-    await hass.async_block_till_done()  # reload
+    await hass.async_block_till_done()
+    assert hub(entry) is running  # applied at runtime, no reload
     assert [dp.ioa for dp in hub(entry).datapoints] == [1]
     assert list(hub(entry).commands) == [2]
 

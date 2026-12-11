@@ -52,8 +52,13 @@ Supported type IDs, causes and parameters: [docs/INTEROPERABILITY.md](docs/INTER
    - **Add / edit / delete data points.**
    - **Import / export data points** (YAML or CSV, see below).
 
-Changes to data points reload the integration; connected SCADA systems
-reconnect.
+Changes to data points take effect immediately, without reloading the
+integration: connected SCADA systems stay connected. New points are reported
+with the next interrogation. Only connection settings reload the integration.
+
+Renamed entities are followed automatically. If a mapped entity is deleted,
+a repair issue (Settings → System → Repairs) lets you pick a replacement or
+remove its data points.
 
 ## Data points
 
