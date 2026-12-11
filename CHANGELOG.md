@@ -23,6 +23,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Renamed entities are followed automatically; the data points keep their IOA.
 - Repair issue when mapped entities no longer exist, with a fix flow to pick
   replacement entities or remove the affected data points.
+- Import in the options by file upload (or path), with a preview of new,
+  changed and removed points before anything is stored.
+- Data point list in the options: a table with type, entity, return
+  information and missing entities.
 
 ### Changed
 

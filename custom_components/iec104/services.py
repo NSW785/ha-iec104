@@ -23,8 +23,7 @@ from .const import (
     SERVICE_EXPORT,
     SERVICE_IMPORT,
 )
-from .datapoints import datapoint_to_dict, validate_datapoints
-from .mapping_io import MappingError, async_export, async_import
+from .mapping_io import MappingError, async_export, async_import, plan_import
 from .store import DatapointStore, async_save_and_apply
 
 _ENTRY_PATH = {vol.Required(ATTR_CONFIG_ENTRY_ID): str, vol.Required(ATTR_PATH): str}
@@ -46,18 +45,11 @@ async def async_import_points(
         MappingError: with the validation report; nothing is changed then.
 
     """
-    store = DatapointStore(hass, entry.entry_id)
-    points = await async_import(hass, path)
-    if not replace:
-        merged = {dp.ioa: dp for dp in await store.async_load()}
-        merged.update({dp.ioa: dp for dp in points})
-        points, errors = validate_datapoints(
-            datapoint_to_dict(dp) for dp in merged.values()
-        )
-        if errors:
-            raise MappingError(errors)
-    await async_save_and_apply(hass, entry, points)
-    return len(points)
+    imported = await async_import(hass, path)
+    current = await DatapointStore(hass, entry.entry_id).async_load()
+    plan = plan_import(current, imported, replace=replace)
+    await async_save_and_apply(hass, entry, plan.points)
+    return len(plan.points)
 
 
 def _entry(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:

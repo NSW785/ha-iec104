@@ -103,6 +103,9 @@ Entitäten oder einzelne Datenpunkte.
   Clients (IPs oder CIDR-Netze), maximale Verbindungen, Zeitstempel in
   Ortszeit, Initialisierungsende, Offset der Uhrzeitsynchronisation,
   Ablehnung von Befehlen mit Qualifier, Anwahl-Timeout.
+- **Datenpunktliste anzeigen:** eine Tabelle aller Datenpunkte mit Typ,
+  Entität, Rückmeldung und einer Markierung für fehlende Entitäten (bis zu
+  200 Zeilen; für die vollständige Liste exportieren).
 - **Datenpunkte importieren / exportieren** (YAML oder CSV, siehe unten).
 
 Änderungen an Datenpunkten wirken sofort, ohne die Integration neu zu
@@ -156,10 +159,15 @@ oder länger als 30 s braucht.
 
 ### Import und Export
 
-Dateien werden im Konfigurationsverzeichnis von Home Assistant gelesen und
-geschrieben. Das Format ergibt sich aus der Endung (`.yaml`, `.yml`, `.csv`).
-Ein Import wird nur übernommen, wenn alle Zeilen gültig sind; sonst werden
-alle fehlerhaften Zeilen gemeldet und nichts geändert.
+Im Menü lädst du eine Datei hoch oder gibst eine im Konfigurationsverzeichnis
+von Home Assistant an; Exporte werden dort geschrieben. Das Format ergibt
+sich aus der Endung (`.yaml`, `.yml`, `.csv`). Ein Import wird zuerst
+vollständig geprüft: Ist eine Zeile fehlerhaft, werden die ersten Fehler
+angezeigt und nichts geändert. Sonst zeigt eine Vorschau, wie viele
+Datenpunkte neu, geändert und entfernt sind, und gespeichert wird erst mit
+**Übernehmen**. Die Dienste `iec104.import_datapoints` und
+`iec104.export_datapoints` arbeiten mit Pfaden im Konfigurationsverzeichnis
+und übernehmen den Import direkt.
 
 ```yaml
 datapoints:

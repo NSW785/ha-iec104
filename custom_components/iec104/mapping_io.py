@@ -11,11 +11,13 @@ import contextlib
 import csv
 import io
 import json
-from dataclasses import fields
+from collections.abc import Iterable
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
+from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.core import HomeAssistant
 
 from .datapoints import Datapoint, datapoint_to_dict, validate_datapoints
@@ -114,12 +116,84 @@ async def async_import(hass: HomeAssistant, path: str) -> list[Datapoint]:
     fmt = _format(file)
     try:
         text = await hass.async_add_executor_job(file.read_text, "utf-8")
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         raise MappingError([f"cannot read {path}: {err}"]) from None
+    return parse(text, fmt)
+
+
+async def async_import_upload(hass: HomeAssistant, file_id: str) -> list[Datapoint]:
+    """Read and validate a file uploaded with a file selector.
+
+    The upload is deleted afterwards.
+
+    Raises:
+        MappingError: with the full validation report.
+
+    """
+
+    def read() -> tuple[Path, str]:
+        with process_uploaded_file(hass, file_id) as file:
+            return file, file.read_text("utf-8")
+
+    try:
+        file, text = await hass.async_add_executor_job(read)
+    except (ValueError, OSError) as err:  # also UnicodeDecodeError
+        raise MappingError([f"cannot read the uploaded file: {err}"]) from None
+    return parse(text, _format(file))
+
+
+def parse(text: str, fmt: str) -> list[Datapoint]:
+    """Parse and validate ``yaml`` or ``csv`` text.
+
+    Raises:
+        MappingError: with the full validation report.
+
+    """
     points, errors = validate_datapoints(loads(text, fmt))
     if errors:
         raise MappingError(errors)
     return points
+
+
+@dataclass(frozen=True, slots=True)
+class ImportPlan:
+    """Result of an import before it is stored."""
+
+    points: list[Datapoint]
+    added: list[Datapoint]
+    changed: list[Datapoint]
+    removed: list[Datapoint]
+
+
+def plan_import(
+    current: Iterable[Datapoint], imported: Iterable[Datapoint], *, replace: bool
+) -> ImportPlan:
+    """Combine the stored and imported points and list the differences.
+
+    ``replace`` False merges by IOA (imported points win).
+
+    Raises:
+        MappingError: if the merged list is invalid.
+
+    """
+    old = {dp.ioa: dp for dp in current}
+    new = {dp.ioa: dp for dp in imported}
+    if not replace:
+        new = old | new
+        valid, errors = validate_datapoints(
+            datapoint_to_dict(dp) for dp in new.values()
+        )
+        if errors:
+            raise MappingError(errors)
+        new = {dp.ioa: dp for dp in valid}
+    return ImportPlan(
+        points=sorted(new.values(), key=lambda dp: dp.ioa),
+        added=[dp for ioa, dp in sorted(new.items()) if ioa not in old],
+        changed=[
+            dp for ioa, dp in sorted(new.items()) if ioa in old and old[ioa] != dp
+        ],
+        removed=[dp for ioa, dp in sorted(old.items()) if ioa not in new],
+    )
 
 
 async def async_export(hass: HomeAssistant, path: str, points: list[Datapoint]) -> Path:

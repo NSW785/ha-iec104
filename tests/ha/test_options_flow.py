@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -38,6 +39,8 @@ SETTINGS = {
     "reject_qualifier": False,
     "select_timeout": 10,
 }
+UPLOAD_ID = "0b4e7d4a-6f3c-4a8e-9d1b-2c5f8e7a9b10"
+MISSING_ID = "5d2c1b0a-9e8f-4d7c-8b6a-5f4e3d2c1b0a"
 POINTS = [
     Datapoint(1, "M_SP_NA_1", "binary_sensor.door"),
     Datapoint(2, "C_SC_NA_1", "switch.pump", feedback_ioa=1),
@@ -227,8 +230,8 @@ async def test_add_entities_preview_and_apply(
     ] == [
         (1, "M_SP_NA_1", "binary_sensor.door", None),
         (2, "M_SP_NA_1", "switch.pump", None),
-        (20001, "C_SC_NA_1", "switch.pump", 2),
         (3, "M_DP_NA_1", "cover.gate", None),
+        (20001, "C_SC_NA_1", "switch.pump", 2),
         (20002, "C_DC_NA_1", "cover.gate", 3),
     ]
 
@@ -430,16 +433,85 @@ async def test_import_and_export(
         "count": "2",
     }
 
+    result = await step(hass, entry, "import_points", {"replace": True})
+    assert result["errors"] == {"base": "one_source"}
     (tmp_path / "bad.yaml").write_text("- {ioa: 1}", encoding="utf-8")
-    result = await step(
-        hass, entry, "import_points", {"path": "bad.yaml", "replace": True}
+    result = await configure(
+        hass, result["flow_id"], {"path": "bad.yaml", "replace": True}
     )
     assert result["errors"] == {"base": "import_failed"}
     assert "row 1" in str(result["description_placeholders"])
 
-    await DatapointStore(hass, entry.entry_id).async_save([])
-    result = await configure(
-        hass, result["flow_id"], {"path": "export.yaml", "replace": True}
+    # Preview: the export minus the door, plus a new point.
+    (tmp_path / "new.yaml").write_text(
+        "datapoints:\n"
+        "  - {ioa: 2, type_id: C_SC_NA_1, entity_id: switch.pump}\n"
+        "  - {ioa: 9, type_id: M_SP_NA_1, entity_id: binary_sensor.window}\n",
+        encoding="utf-8",
     )
+    result = await configure(
+        hass, result["flow_id"], {"path": "new.yaml", "replace": True}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "import_preview"
+    placeholders = result["description_placeholders"]
+    assert (
+        placeholders["added"],
+        placeholders["changed"],
+        placeholders["removed"],
+        placeholders["total"],
+    ) == ("1", "1", "1", "2")
+    assert "`binary_sensor.window`" in placeholders["details"]
+    assert await stored(hass, entry) == POINTS  # nothing stored yet
+    result = await configure(hass, result["flow_id"], {"next_step_id": "import_apply"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert await stored(hass, entry) == POINTS
+    assert [dp.ioa for dp in await stored(hass, entry)] == [2, 9]
+
+
+async def test_import_upload_merge(
+    hass: HomeAssistant, entry: MockConfigEntry, tmp_path: Path
+) -> None:
+    await DatapointStore(hass, entry.entry_id).async_save(POINTS)
+    upload = tmp_path / "upload" / "points.csv"
+    upload.parent.mkdir()
+    upload.write_text(
+        "ioa,type_id,entity_id\n9,M_SP_NA_1,binary_sensor.window\n",
+        encoding="utf-8",
+    )
+
+    @contextmanager
+    def uploaded(hass: HomeAssistant, file_id: str) -> Generator[Path]:
+        assert file_id == UPLOAD_ID
+        yield upload
+
+    with patch("custom_components.iec104.mapping_io.process_uploaded_file", uploaded):
+        result = await step(
+            hass, entry, "import_points", {"file": UPLOAD_ID, "replace": False}
+        )
+    assert result["step_id"] == "import_preview"
+    assert result["description_placeholders"]["removed"] == "0"
+    result = await configure(hass, result["flow_id"], {"next_step_id": "import_apply"})
+    assert [dp.ioa for dp in await stored(hass, entry)] == [1, 2, 9]
+
+    result = await step(
+        hass, entry, "import_points", {"file": MISSING_ID, "replace": True}
+    )
+    assert result["errors"] == {"base": "import_failed"}
+
+
+async def test_list_points(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    hass.states.async_set("switch.pump", "on")
+    await DatapointStore(hass, entry.entry_id).async_save(
+        [*POINTS, Datapoint(3, "M_ME_NC_1", "switch.pump", attribute="power")]
+    )
+    result = await step(hass, entry, "list_points")
+    assert result["type"] is FlowResultType.MENU
+    placeholders = result["description_placeholders"]
+    assert (placeholders["shown"], placeholders["count"]) == ("3", "3")
+    rows = placeholders["table"].splitlines()
+    assert rows[0].startswith("| 1 | Single point (M_SP_NA_1) | `binary_sensor.door`")
+    assert "\u26a0" in rows[0]  # entity missing
+    assert "\u21a9 1" in rows[1]  # return information to IOA 1
+    assert "@power" in rows[2]
+    result = await configure(hass, result["flow_id"], {"next_step_id": "init"})
+    assert result["step_id"] == "init"

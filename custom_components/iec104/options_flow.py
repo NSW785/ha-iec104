@@ -44,8 +44,15 @@ from .datapoints import (
 from .iec104proto.asdu import MAX_IOA
 from .iec104proto.server import parse_networks
 from .iec104proto.session import ApciParameters
-from .mapping_io import MappingError, async_export
-from .services import async_import_points
+from .issues import async_missing_entities
+from .mapping_io import (
+    ImportPlan,
+    MappingError,
+    async_export,
+    async_import,
+    async_import_upload,
+    plan_import,
+)
 from .store import DatapointStore, async_save_and_apply
 from .wizard import (
     CATEGORY_TYPES,
@@ -65,6 +72,7 @@ from .wizard import (
     Proposal,
     category,
     datapoint_rows,
+    md_escape,
     propose,
     remove_points,
 )
@@ -78,6 +86,7 @@ CONF_ENTITY = "entity"
 CONF_POINT = "point"
 CONF_POINTS = "points"
 CONF_TYPE = "type_id"
+CONF_FILE = "file"
 
 # Sections of the data point page (docs/SETUP_UX.md, 3.3).
 SECTION_EXECUTION = "execution"
@@ -108,6 +117,7 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
         self._total = 0
         self._proposals: list[Proposal] = []
         self._overflow: set[int] = set()
+        self._plan: ImportPlan | None = None
 
     @property
     def _settings(self) -> AddressSettings:
@@ -128,6 +138,7 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
                 "add_entities",
                 "edit_entity",
                 "remove_entities",
+                "list_points",
                 "add_point",
                 "import_points",
                 "export_points",
@@ -196,20 +207,8 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the proposed points with their IOAs."""
-        translations = await async_get_translations(
-            self.hass, self.hass.config.language, "selector", {DOMAIN}
-        )
-        prefix = f"component.{DOMAIN}.selector."
-        types = {
-            key.removeprefix(f"{prefix}type_id.options."): text
-            for key, text in translations.items()
-            if key.startswith(f"{prefix}type_id.options.")
-        }
-        skips = {
-            key.removeprefix(f"{prefix}skip_reason.options."): text
-            for key, text in translations.items()
-            if key.startswith(f"{prefix}skip_reason.options.")
-        }
+        types = await self._translated("type_id")
+        skips = await self._translated("skip_reason")
         rows = datapoint_rows(self._proposals, types, skips, self._overflow)
         return self.async_show_menu(
             step_id="add_preview",
@@ -545,29 +544,100 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
     async def async_step_import_points(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Import a YAML or CSV file from the configuration directory."""
+        """Upload a YAML or CSV file, or name one in the configuration dir."""
         errors: dict[str, str] = {}
         placeholders = {"errors": ""}
         if user_input is not None:
+            upload = user_input.get(CONF_FILE)
+            path = str(user_input.get(ATTR_PATH) or "").strip()
             try:
-                await async_import_points(
-                    self.hass,
-                    self.config_entry,
-                    user_input[ATTR_PATH],
-                    user_input[ATTR_REPLACE],
-                )
+                if bool(upload) == bool(path):
+                    errors["base"] = "one_source"
+                else:
+                    imported = await (
+                        async_import_upload(self.hass, upload)
+                        if upload
+                        else async_import(self.hass, path)
+                    )
+                    self._plan = plan_import(
+                        self._points, imported, replace=user_input[ATTR_REPLACE]
+                    )
+                    return await self.async_step_import_preview()
             except MappingError as err:
                 errors["base"] = "import_failed"
                 placeholders["errors"] = "\n".join(err.errors[:10])
-            else:
-                return self.async_create_entry(data=dict(self.config_entry.options))
+        values = {k: v for k, v in (user_input or {}).items() if k != CONF_FILE}
         return self.async_show_form(
             step_id="import_points",
             data_schema=self.add_suggested_values_to_schema(
-                _IMPORT_SCHEMA, user_input or {ATTR_REPLACE: True}
+                _IMPORT_SCHEMA, values or {ATTR_REPLACE: True}
             ),
             errors=errors,
             description_placeholders=placeholders,
+        )
+
+    async def async_step_import_preview(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show what the import changes before it is stored."""
+        plan = self._plan
+        assert plan is not None
+        lines = [
+            *(_change_line("\u2795", dp) for dp in plan.added),
+            *(_change_line("\u270f\ufe0f", dp) for dp in plan.changed),
+            *(_change_line("\u2796", dp) for dp in plan.removed),
+        ]
+        shown = lines[:MAX_ROWS]
+        return self.async_show_menu(
+            step_id="import_preview",
+            menu_options=["import_apply", "import_points"],
+            description_placeholders={
+                "added": str(len(plan.added)),
+                "changed": str(len(plan.changed)),
+                "removed": str(len(plan.removed)),
+                "total": str(len(plan.points)),
+                "details": "\n".join(shown),
+                "shown": str(len(shown)),
+                "lines": str(len(lines)),
+            },
+        )
+
+    async def async_step_import_apply(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Store and apply the imported list."""
+        assert self._plan is not None
+        return await self._store(self._plan.points)
+
+    # ------------------------------------------------------------- list
+
+    async def async_step_list_points(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the data point list as a table."""
+        types = await self._translated("type_id")
+        missing = set(async_missing_entities(self.hass, self._points))
+        rows = []
+        for dp in self._points[:MAX_ROWS]:
+            details = []
+            if dp.attribute:
+                details.append(f"@{dp.attribute}")
+            if dp.feedback_ioa is not None:
+                details.append(f"\u21a9 {dp.feedback_ioa}")
+            if dp.entity_id in missing:
+                details.append("\u26a0\ufe0f")
+            rows.append(
+                f"| {dp.ioa} | {md_escape(types.get(dp.type_id.lower(), dp.type_id))}"
+                f" | `{dp.entity_id}` | {md_escape(' '.join(details))} |"
+            )
+        return self.async_show_menu(
+            step_id="list_points",
+            menu_options=["init"],
+            description_placeholders={
+                "table": "\n".join(rows),
+                "shown": str(len(rows)),
+                "count": str(len(self._points)),
+            },
         )
 
     async def async_step_export_points(
@@ -602,6 +672,18 @@ class Iec104OptionsFlow(OptionsFlowWithReload):
         )
 
     # ------------------------------------------------------------ helpers
+
+    async def _translated(self, selector_key: str) -> dict[str, str]:
+        """Return the translated option labels of one of our selectors."""
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.selector.{selector_key}.options."
+        return {
+            key.removeprefix(prefix): text
+            for key, text in translations.items()
+            if key.startswith(prefix)
+        }
 
     def _expand(
         self, entities: list[str], devices: list[str], areas: list[str]
@@ -757,8 +839,21 @@ _SETTINGS_SCHEMA = vol.Schema(
 )
 _SETTINGS_KEYS = frozenset(str(key) for key in _SETTINGS_SCHEMA.schema)
 _IMPORT_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_PATH): _TEXT, vol.Required(ATTR_REPLACE): _BOOL}
+    {
+        vol.Optional(CONF_FILE): selector.FileSelector(
+            selector.FileSelectorConfig(accept=".yaml,.yml,.csv")
+        ),
+        vol.Optional(ATTR_PATH): _TEXT,
+        vol.Required(ATTR_REPLACE): _BOOL,
+    }
 )
+MAX_ROWS = 200  # rows of the tables shown in the flow
+
+
+def _change_line(mark: str, dp: Datapoint) -> str:
+    return f"- {mark} {dp.ioa} \u00b7 {dp.type_id} \u00b7 `{dp.entity_id}`"
+
+
 _EXPORT_SCHEMA = vol.Schema({vol.Required(ATTR_PATH): _TEXT})
 
 

@@ -95,6 +95,9 @@ single points.
   (IPs or CIDR networks), maximum connections, time tags in local time,
   end of initialization, clock synchronization offset, rejection of
   commands with a qualifier, select timeout.
+- **Show data point list:** a table of all points with type, entity, return
+  information and a mark for missing entities (up to 200 rows; export for
+  the complete list).
 - **Import / export data points** (YAML or CSV, see below).
 
 Changes to data points take effect immediately, without reloading the
@@ -145,10 +148,14 @@ negative if the service fails, does not exist or takes longer than 30 s.
 
 ### Import and export
 
-Files are read from and written to the Home Assistant configuration
-directory. The format follows the extension (`.yaml`, `.yml`, `.csv`). An
-import is applied only if every row is valid; otherwise every invalid row is
-reported and nothing changes.
+In the menu, you can upload a file or name one in the Home Assistant
+configuration directory; exports are written there. The format follows the
+extension (`.yaml`, `.yml`, `.csv`). An import is checked completely first:
+if any row is invalid, the first errors are listed and nothing changes.
+Otherwise a preview shows how many points are new, changed and removed, and
+the import is stored only when you choose **Apply**. The services
+`iec104.import_datapoints` and `iec104.export_datapoints` work with paths in
+the configuration directory and apply the import directly.
 
 ```yaml
 datapoints:

@@ -31,6 +31,7 @@
           "add_entities": "Entitäten hinzufügen",
           "edit_entity": "Entität oder Datenpunkt bearbeiten",
           "remove_entities": "Entitäten oder Datenpunkte entfernen",
+          "list_points": "Datenpunktliste anzeigen",
           "add_point": "Einzelnen Datenpunkt hinzufügen (Experte)",
           "import_points": "Datenpunkte importieren (YAML/CSV)",
           "export_points": "Datenpunkte exportieren (YAML/CSV)",
@@ -238,14 +239,16 @@
       },
       "import_points": {
         "title": "Datenpunkte importieren",
-        "description": "Die Datei wird zuerst vollständig geprüft; ist eine Zeile ungültig, wird nichts geändert.",
+        "description": "Lade eine Datei hoch oder gib eine im Konfigurationsverzeichnis an. Die Datei wird zuerst vollständig geprüft; du siehst die Änderungen, bevor sie gespeichert werden.",
         "data": {
-          "path": "Datei",
+          "file": "Datei hochladen",
+          "path": "Datei im Konfigurationsverzeichnis",
           "replace": "Alle Datenpunkte ersetzen"
         },
         "data_description": {
-          "path": "Pfad relativ zum Konfigurationsverzeichnis, Endung .yaml oder .csv.",
-          "replace": "Aus: nach IOA zusammenführen, importierte Zeilen gewinnen."
+          "file": "YAML (.yaml, .yml) oder CSV (.csv), wie vom Export geschrieben.",
+          "path": "Statt eines Uploads: Pfad relativ zum Konfigurationsverzeichnis, z. B. iec104/datapoints.yaml.",
+          "replace": "Aus: nach IOA zusammenführen; importierte Zeilen gewinnen, die übrigen Datenpunkte bleiben."
         }
       },
       "export_points": {
@@ -255,6 +258,21 @@
         },
         "data_description": {
           "path": "Pfad relativ zum Konfigurationsverzeichnis, Endung .yaml oder .csv."
+        }
+      },
+      "import_preview": {
+        "title": "Import prüfen",
+        "description": "{added} neu, {changed} geändert, {removed} entfernt. Danach gibt es {total} Datenpunkte.\n\n{details}\n\n({shown} von {lines} Änderungen aufgelistet.)",
+        "menu_options": {
+          "import_apply": "Übernehmen",
+          "import_points": "Zurück zur Dateiauswahl"
+        }
+      },
+      "list_points": {
+        "title": "Datenpunktliste",
+        "description": "{shown} von {count} Datenpunkten. Für die vollständige Liste exportieren. ↩ = Rückmeldung auf, ⚠️ = Entität fehlt.\n\n| IOA | Typ | Entität | Details |\n|---|---|---|---|\n{table}",
+        "menu_options": {
+          "init": "Zurück zum Menü"
         }
       }
     },
@@ -268,7 +286,8 @@
       "no_entities": "Wähle mindestens eine Entität, ein Gerät oder einen Bereich.",
       "nothing_to_add": "Keine der gewählten Entitäten lässt sich automatisch zuordnen (schon zugeordnet, nicht numerisch oder nicht unterstützt).",
       "nothing_selected": "Wähle eine Entität oder einen Datenpunkt.",
-      "unknown_service": "Unbekannter Dienst: {error}"
+      "unknown_service": "Unbekannter Dienst: {error}",
+      "one_source": "Lade eine Datei hoch oder gib einen Pfad an, nicht beides."
     },
     "abort": {
       "no_points": "Es gibt noch keine Datenpunkte.",
