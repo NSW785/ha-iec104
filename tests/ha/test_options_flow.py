@@ -227,8 +227,8 @@ async def test_add_entities_preview_and_apply(
     ] == [
         (1, "M_SP_NA_1", "binary_sensor.door", None),
         (2, "M_SP_NA_1", "switch.pump", None),
-        (20001, "C_SC_NA_1", "switch.pump", 2),
         (3, "M_DP_NA_1", "cover.gate", None),
+        (20001, "C_SC_NA_1", "switch.pump", 2),
         (20002, "C_DC_NA_1", "cover.gate", 3),
     ]
 
