@@ -7,8 +7,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+User-friendly data point setup and the Home Assistant quality scale (see
+docs/SETUP_UX.md and custom_components/iec104/quality_scale.yaml).
+
 ### Added
 
+- Reconfigure flow: change TCP port, common address and bind address
+  without deleting the server.
+- The config flow checks that the TCP port can be used before the server
+  is created ("port in use").
+- Icons for the diagnostic entities and the services; descriptions for
+  every connection setting.
 - Entity wizard in the options: pick entities, devices or areas; suitable
   data points are proposed automatically (status point plus linked command,
   measured value plus setpoint, …) and shown in a preview with type and IOA
@@ -30,6 +41,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The I-frame counters and the clock deviation sensor are disabled by
+  default; enable them on the device page if needed.
+- Error messages of the services and of the setup are translated.
 - Data point changes (options flow, import service) are applied at runtime
   without reloading the integration; connected SCADA systems stay connected.
   New points appear with the next interrogation, changed points send their

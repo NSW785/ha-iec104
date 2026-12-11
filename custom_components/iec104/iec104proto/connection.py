@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Protocol
+from typing import Protocol, assert_never
 
 from .session import (
     ApciParameters,
@@ -159,6 +159,8 @@ class Connection:
                         self._handler.data_transfer_started(self)
                     case DataTransferStopped(unsent=unsent):
                         self._handler.data_transfer_stopped(self, list(unsent))
+                    case _:  # pragma: no cover - the event types are exhaustive
+                        assert_never(event)
             except Exception:
                 _LOGGER.exception("Handler failed for %s on %r", event, self)
             # A handler may have sent data.

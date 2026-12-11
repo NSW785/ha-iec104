@@ -1,6 +1,6 @@
 # Concept: user-friendly data point setup + quality scale
 
-Status: **Accepted** (2026-12-11): approach B, IOA ranges 1 / 10001 / 20001 / 30001, measured values default to floating point (NC). Target release: v0.2.0.
+Status: **Accepted** (2026-12-11): approach B, IOA ranges 1 / 10001 / 20001 / 30001, measured values default to floating point (NC). Implemented in v0.2.0 (U1-U4).
 
 ## 1. Problems today (v0.1.2)
 

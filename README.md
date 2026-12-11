@@ -26,6 +26,15 @@ values, and sends commands and setpoints that call Home Assistant services.
 
 Supported type IDs, causes and parameters: [docs/INTEROPERABILITY.md](docs/INTEROPERABILITY.md).
 
+## Use cases
+
+- Show building or plant states from Home Assistant in an existing SCADA
+  system: doors, alarms, meters, temperatures.
+- Let a control centre switch and set Home Assistant devices: pumps, lights,
+  covers, heating setpoints, scenes.
+- Couple a site with a Home Assistant installation to the SCADA of a
+  utility or facility manager without extra hardware gateways.
+
 ## Requirements
 
 - Home Assistant 2026.9 or newer.
@@ -99,6 +108,12 @@ single points.
   information and a mark for missing entities (up to 200 rows; export for
   the complete list).
 - **Import / export data points** (YAML or CSV, see below).
+
+### Changing the server address
+
+**Reconfigure** on the integration (three-dot menu) changes the TCP port,
+the common address and the bind address. A new port is checked before it
+is used. The server restarts; connected SCADA systems reconnect.
 
 Changes to data points take effect immediately, without reloading the
 integration: connected SCADA systems stay connected. New points are reported
@@ -209,21 +224,59 @@ data:
 - Commands with the test bit set are never executed and get a negative
   confirmation.
 
+## How data is updated
+
+The integration is push based. A state change of a mapped entity is sent to
+connected SCADA systems at once (spontaneously, cause 3), subject to the
+deadband; cyclic points are also sent at their interval. While no SCADA is
+connected, events are buffered. Commands from the SCADA call the configured
+service directly. The diagnostic entities read the server state every 30
+seconds; they cause no network traffic.
+
 ## Diagnostics
 
 The integration adds a device per server with diagnostic entities: SCADA
 connected, clients, I-frames received/sent, events buffered, buffer
 overflows, commands executed/failed, last error (connection or failed
 command) and clock deviation (from
-clock synchronization). *Download diagnostics* on the integration gives
-the configuration (addresses redacted) and protocol counters.
+clock synchronization). The I-frame counters and the clock deviation are
+disabled by default; enable them on the device page if you need them.
+*Download diagnostics* on the integration gives the configuration
+(addresses redacted) and protocol counters.
 
-## Limitations (v0.1)
+## Troubleshooting
+
+- **"The port cannot be used" during setup:** another program (or another
+  server entry) listens on that port, or ports below 1024 are not permitted.
+  Choose another port, for example 2404 or 2405.
+- **The integration shows "Retrying setup":** the port became unavailable
+  after a restart. Free the port or change it with *Reconfigure*.
+- **The SCADA cannot connect:** check the firewall of the host and, in the
+  connection settings, the allowed clients and the maximum number of
+  connections. *Last error* shows rejected connections.
+- **Values arrive as invalid (IV):** the entity is unavailable, missing or
+  does not deliver a number. A missing entity also raises a repair issue.
+- **Commands are answered negatively:** *Last error* names the cause, for
+  example a service that does not exist or a select timeout. Check the
+  services on the data point page.
+- For details, enable debug logging for `custom_components.iec104` and
+  download the diagnostics.
+
+## Removal
+
+1. Settings → Devices & services → *IEC 60870-5-104* → three-dot menu of
+   the server → **Delete**. The server stops, and its stored data points
+   are deleted. Export them first if you want to keep them.
+2. To remove the integration itself, remove it in HACS (or delete
+   `custom_components/iec104`) and restart Home Assistant.
+
+## Known limitations
 
 Not supported: client mode (controlling station), TLS (IEC 62351-3),
 integrated totals, bitstrings, step positions, group interrogation, read
 command, file transfer, persisting the event buffer across restarts.
-Redundancy groups are not configurable in the UI yet (one group).
+Redundancy groups are not configurable in the UI yet (one group). The
+measured value of a light's brightness is invalid while the light is off.
 
 ## Development
 

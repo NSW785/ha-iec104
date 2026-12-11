@@ -41,12 +41,14 @@ SENSORS = (
     Iec104SensorDescription(
         key="i_frames_received",
         translation_key="i_frames_received",
+        entity_registry_enabled_default=False,
         state_class=_TOTAL,
         value_fn=lambda hub: hub.server.i_frames[0],
     ),
     Iec104SensorDescription(
         key="i_frames_sent",
         translation_key="i_frames_sent",
+        entity_registry_enabled_default=False,
         state_class=_TOTAL,
         value_fn=lambda hub: hub.server.i_frames[1],
     ),
@@ -82,6 +84,7 @@ SENSORS = (
     Iec104SensorDescription(
         key="clock_deviation",
         translation_key="clock_deviation",
+        entity_registry_enabled_default=False,
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         state_class=SensorStateClass.MEASUREMENT,

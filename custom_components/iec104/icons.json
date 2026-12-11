@@ -1,0 +1,49 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "default": "mdi:lan-disconnect",
+        "state": {
+          "on": "mdi:lan-connect"
+        }
+      }
+    },
+    "sensor": {
+      "clients": {
+        "default": "mdi:account-network"
+      },
+      "i_frames_received": {
+        "default": "mdi:download-network"
+      },
+      "i_frames_sent": {
+        "default": "mdi:upload-network"
+      },
+      "events_buffered": {
+        "default": "mdi:tray-full"
+      },
+      "buffer_overflows": {
+        "default": "mdi:tray-alert"
+      },
+      "commands": {
+        "default": "mdi:console-line"
+      },
+      "commands_failed": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "last_error": {
+        "default": "mdi:alert-outline"
+      },
+      "clock_deviation": {
+        "default": "mdi:clock-alert-outline"
+      }
+    }
+  },
+  "services": {
+    "import_datapoints": {
+      "service": "mdi:file-import"
+    },
+    "export_datapoints": {
+      "service": "mdi:file-export"
+    }
+  }
+}

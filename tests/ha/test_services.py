@@ -123,31 +123,37 @@ async def test_merge_conflict_and_errors_change_nothing(
     )
     (tmp_path / "bad.yaml").write_text("- {ioa: 1}", encoding="utf-8")
     for path, replace in (("fb.yaml", False), ("bad.yaml", True)):
-        with pytest.raises(ServiceValidationError, match="nothing changed"):
+        with pytest.raises(ServiceValidationError) as err:
             await hass.services.async_call(
                 DOMAIN,
                 "import_datapoints",
                 {"config_entry_id": entry.entry_id, "path": path, "replace": replace},
                 blocking=True,
             )
+        assert err.value.translation_key == "import_failed"
+        assert err.value.translation_placeholders is not None
+        assert err.value.translation_placeholders["count"] == "1"
     assert [dp.ioa for dp in await store.async_load()] == [1]
 
 
 async def test_service_errors(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    with pytest.raises(ServiceValidationError, match="no IEC 104"):
+    with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
             DOMAIN,
             "export_datapoints",
             {"config_entry_id": "nope", "path": "x.yaml"},
             blocking=True,
         )
-    with pytest.raises(ServiceValidationError, match="Export failed"):
+    assert err.value.translation_key == "entry_not_found"
+    with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
             DOMAIN,
             "export_datapoints",
             {"config_entry_id": entry.entry_id, "path": "x.json"},
             blocking=True,
         )
+    assert err.value.translation_key == "export_failed"
+    assert "unsupported file type" in str(err.value.translation_placeholders)
 
 
 async def test_remove_entry_deletes_store(
