@@ -48,13 +48,62 @@ hinzufügen, *IEC 60870-5-104* installieren, Home Assistant neu starten.
 1. Einstellungen → Geräte & Dienste → Integration hinzufügen →
    *IEC 60870-5-104*.
 2. TCP-Port und gemeinsame Adresse (CA, 1–65534) eingeben.
-3. Über **Konfigurieren** an der Integration öffnet sich das Menü:
-   - **Verbindungseinstellungen:** Bind-Adresse, k, w, t1–t3, erlaubte
-     Clients (IPs oder CIDR-Netze), maximale Verbindungen, Zeitstempel in
-     Ortszeit, Initialisierungsende, Offset der Uhrzeitsynchronisation,
-     Ablehnung von Befehlen mit Qualifier, Anwahl-Timeout.
-   - **Datenpunkte hinzufügen / bearbeiten / löschen.**
-   - **Datenpunkte importieren / exportieren** (YAML oder CSV, siehe unten).
+3. Über **Konfigurieren** an der Integration öffnest du das Menü. Es zeigt,
+   wie viele Datenpunkte es gibt und welche IOAs belegt sind.
+
+### Entitäten hinzufügen
+
+Unter **Entitäten hinzufügen** wählst du Entitäten, ganze Geräte oder
+Bereiche. Jede Entität erhält automatisch passende Datenpunkte; Befehle
+werden mit ihrer Meldung verknüpft (Rückmeldung). Eine Vorschau zeigt jeden
+vorgeschlagenen Datenpunkt mit Typ und IOA, bevor etwas gespeichert wird.
+Wähle **Übernehmen** oder **Einzeln anpassen**, um Seite für Seite durch
+die Datenpunkte zu gehen.
+
+| Entität | Überwachung | Befehl / Sollwert |
+|---|---|---|
+| `binary_sensor`, `device_tracker`, `person` | Einzelmeldung | – |
+| `switch`, `light`, `fan`, `input_boolean`, `siren`, `automation` | Einzelmeldung | Einzelbefehl (turn_on/off) |
+| `cover`, `valve` | Doppelmeldung | Doppelbefehl (open/close) |
+| `button`, `input_button`, `scene`, `script` | – | Einzelbefehl |
+| `sensor` mit Zahlen | Messwert | – |
+| `number`, `input_number` | Messwert | Sollwert (set_value) |
+| `climate`, `water_heater` | Messwerte der Ist- und der Solltemperatur | Sollwert (set_temperature) |
+| dimmbares `light` (optional) | + Helligkeit in % | + Sollwert (brightness_pct) |
+
+Andere Entitäten (zum Beispiel Text-Sensoren oder Schlösser) werden als
+nicht unterstützt angezeigt. Mit **Einzelnen Datenpunkt hinzufügen
+(Experte)** ordnest du jede Entität mit jedem Typ zu, zum Beispiel einen
+Stufenstellbefehl oder ein Attribut.
+
+Die IOAs kommen aus den **Adress- und Standardeinstellungen**: Neue
+Meldungen beginnen bei 1, Messwerte bei 10001, Befehle bei 20001 und
+Sollwerte bei 30001; jeder Datenpunkt erhält die nächste freie Adresse
+seines Bereichs. Dort wählst du auch das Format der Messwerte (Standard
+Gleitkomma; skaliert oder normiert) und ob Änderungen mit Zeitstempel
+gesendet werden (Standard: an). Ist ein Bereich voll, markiert die Vorschau
+die IOA mit ⚠️.
+
+### Bearbeiten und entfernen
+
+**Entität oder Datenpunkt bearbeiten** zeigt die Seiten aller Datenpunkte
+einer Entität oder eines einzelnen Datenpunkts. Jede Seite zeigt IOA, Typ
+und die wichtigsten Optionen; Übertragung, Skalierung, Ausführung, Dienste
+und Erweitertes liegen in aufklappbaren Abschnitten. Dienste werden als
+Liste der Dienste der Domäne angeboten und beim Speichern geprüft. Legst du
+eine Meldung auf eine neue IOA, folgen die Befehle, die darauf
+zurückmelden.
+
+**Entitäten oder Datenpunkte entfernen** entfernt alle Datenpunkte von
+Entitäten oder einzelne Datenpunkte.
+
+### Weitere Menüpunkte
+
+- **Verbindungseinstellungen:** Bind-Adresse, k, w, t1–t3, erlaubte
+  Clients (IPs oder CIDR-Netze), maximale Verbindungen, Zeitstempel in
+  Ortszeit, Initialisierungsende, Offset der Uhrzeitsynchronisation,
+  Ablehnung von Befehlen mit Qualifier, Anwahl-Timeout.
+- **Datenpunkte importieren / exportieren** (YAML oder CSV, siehe unten).
 
 Änderungen an Datenpunkten wirken sofort, ohne die Integration neu zu
 laden: verbundene Leitsysteme bleiben verbunden. Neue Datenpunkte meldet die

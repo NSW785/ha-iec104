@@ -7,18 +7,29 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Entity wizard in the options: pick entities, devices or areas; suitable
+  data points are proposed automatically (status point plus linked command,
+  measured value plus setpoint, …) and shown in a preview with type and IOA
+  before saving. "Adjust individually" goes through one page per point.
+- Address and default settings: start IOAs per kind of point (1 / 10001 /
+  20001 / 30001), format of measured values (default floating point) and
+  time tag for new points (default on). Changing them needs no reload.
+- Data point pages with readable type names, collapsible sections and a
+  list of the domain's services; services are checked when saving.
+- Edit and remove by entity (or single point); moving a status point to a
+  new IOA updates the commands that report back on it.
+- Renamed entities are followed automatically; the data points keep their IOA.
+- Repair issue when mapped entities no longer exist, with a fix flow to pick
+  replacement entities or remove the affected data points.
+
 ### Changed
 
 - Data point changes (options flow, import service) are applied at runtime
   without reloading the integration; connected SCADA systems stay connected.
   New points appear with the next interrogation, changed points send their
   new value spontaneously.
-
-### Added
-
-- Renamed entities are followed automatically; the data points keep their IOA.
-- Repair issue when mapped entities no longer exist, with a fix flow to pick
-  replacement entities or remove the affected data points.
 
 ## [0.1.2] - 2026-12-04
 

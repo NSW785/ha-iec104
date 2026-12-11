@@ -26,13 +26,186 @@
     "step": {
       "init": {
         "title": "IEC-104-Server",
+        "description": "{count} Datenpunkte: {monitoring} Überwachung, {commands} Befehle und Sollwerte. Belegte IOAs: {range}.",
         "menu_options": {
-          "settings": "Verbindungseinstellungen",
-          "add_point": "Datenpunkt hinzufügen",
-          "edit_point": "Datenpunkt bearbeiten",
-          "delete_point": "Datenpunkte löschen",
+          "add_entities": "Entitäten hinzufügen",
+          "edit_entity": "Entität oder Datenpunkt bearbeiten",
+          "remove_entities": "Entitäten oder Datenpunkte entfernen",
+          "add_point": "Einzelnen Datenpunkt hinzufügen (Experte)",
           "import_points": "Datenpunkte importieren (YAML/CSV)",
-          "export_points": "Datenpunkte exportieren (YAML/CSV)"
+          "export_points": "Datenpunkte exportieren (YAML/CSV)",
+          "addresses": "Adress- und Standardeinstellungen",
+          "settings": "Verbindungseinstellungen"
+        }
+      },
+      "add_entities": {
+        "title": "Entitäten hinzufügen",
+        "description": "Wähle Entitäten, Geräte oder Bereiche. Passende Datenpunkte werden automatisch vorgeschlagen; du siehst sie, bevor etwas gespeichert wird.",
+        "data": {
+          "entities": "Entitäten",
+          "devices": "Geräte",
+          "areas": "Bereiche",
+          "brightness": "Helligkeit von Lichtern einbeziehen"
+        },
+        "data_description": {
+          "entities": "Angeboten werden nur unterstützte Entitäten ohne Datenpunkte.",
+          "devices": "Alle unterstützten Entitäten des Geräts, ohne Konfigurations- und Diagnose-Entitäten.",
+          "areas": "Alle unterstützten Entitäten im Bereich, ohne Konfigurations- und Diagnose-Entitäten.",
+          "brightness": "Dimmbare Lichter erhalten zusätzlich einen Messwert und einen Sollwert für die Helligkeit in Prozent. Der Messwert ist ungültig, solange das Licht aus ist."
+        }
+      },
+      "add_preview": {
+        "title": "Vorgeschlagene Datenpunkte",
+        "description": "{count} neue Datenpunkte:\n\n| Entität | Entitäts-ID | Typ | IOA |\n|---|---|---|---|\n{table}\n\n⚠️ = der Adressbereich ist voll, die IOA liegt dahinter.",
+        "menu_options": {
+          "add_apply": "Übernehmen",
+          "add_adjust": "Einzeln anpassen",
+          "add_entities": "Zurück zur Auswahl"
+        }
+      },
+      "add_point": {
+        "title": "Einzelnen Datenpunkt hinzufügen",
+        "description": "Für Zuordnungen, die der automatische Vorschlag nicht macht, z. B. einen Stufenstellbefehl oder ein Attribut einer beliebigen Entität.",
+        "data": {
+          "entity": "Entität",
+          "type_id": "Typ"
+        },
+        "data_description": {
+          "entity": "Beliebige Entität.",
+          "type_id": "Auf der nächsten Seite legst du IOA und alle Details fest."
+        }
+      },
+      "edit_entity": {
+        "title": "Bearbeiten",
+        "description": "Wähle eine Entität, um alle ihre Datenpunkte zu bearbeiten, oder einen einzelnen Datenpunkt.",
+        "data": {
+          "entity": "Entität",
+          "point": "Datenpunkt"
+        },
+        "data_description": {
+          "entity": "Angeboten werden nur Entitäten mit Datenpunkten.",
+          "point": "Auch für Datenpunkte, deren Entität es nicht mehr gibt."
+        }
+      },
+      "remove_entities": {
+        "title": "Entfernen",
+        "description": "Entfernt alle Datenpunkte der gewählten Entitäten und die gewählten einzelnen Datenpunkte. Rückmeldungs-Verknüpfungen auf entfernte Meldungen werden gelöscht.",
+        "data": {
+          "entities": "Entitäten",
+          "points": "Datenpunkte"
+        },
+        "data_description": {
+          "entities": "Alle Datenpunkte dieser Entitäten werden entfernt.",
+          "points": "Einzelne Datenpunkte."
+        }
+      },
+      "point": {
+        "title": "{entity}: Datenpunkt {number} von {total}",
+        "description": "`{entity_id}`",
+        "data": {
+          "ioa": "Informationsobjektadresse (IOA)",
+          "type_id": "Typ",
+          "timestamp": "Änderungen mit Zeitstempel senden",
+          "invert": "Invertieren",
+          "feedback_ioa": "Rückmeldung auf"
+        },
+        "data_description": {
+          "ioa": "Eindeutige Adresse dieses Datenpunkts in der Station.",
+          "type_id": "Es werden nur Typen derselben Art angeboten.",
+          "timestamp": "Spontane Änderungen werden mit CP56Time2a-Zeitstempel gesendet (z. B. M_SP_TB_1 statt M_SP_NA_1).",
+          "invert": "Ein und Aus (offen und geschlossen) tauschen.",
+          "feedback_ioa": "Die nächste Änderung dieser Meldung nach einem Befehl wird mit Ursache 11 gesendet (Rückmeldung durch Fernbefehl)."
+        },
+        "sections": {
+          "execution": {
+            "name": "Ausführung",
+            "data": {
+              "select_before_operate": "Anwahl vor Ausführung",
+              "act_term": "Aktivierungsende senden",
+              "invert": "Invertieren"
+            },
+            "data_description": {
+              "select_before_operate": "Der Befehl wird nur nach einer Anwahl (S/E-Bit) innerhalb der Anwahlzeit ausgeführt.",
+              "act_term": "ACT_TERM senden, wenn der Dienstaufruf beendet ist.",
+              "invert": "EIN und AUS tauschen."
+            }
+          },
+          "services": {
+            "name": "Dienste",
+            "data": {
+              "service_on": "Dienst für EIN / HÖHER",
+              "service_off": "Dienst für AUS / TIEFER",
+              "service": "Dienst",
+              "value_key": "Schlüssel des Werts in den Dienstdaten",
+              "service_data": "Zusätzliche Dienstdaten"
+            },
+            "data_description": {
+              "service_on": "Leer: Standard der Domäne (z. B. turn_on, open_cover). Dienst einer anderen Domäne als „domäne.dienst“.",
+              "service_off": "Leer: Standard der Domäne (z. B. turn_off, close_cover).",
+              "service": "Leer: set_value oder set_temperature, je nach Domäne.",
+              "value_key": "Leer: value, bei Klima und Warmwasser temperature.",
+              "service_data": "Werden bei jedem Aufruf mitgesendet, z. B. transition: 2."
+            }
+          },
+          "transmission": {
+            "name": "Übertragung",
+            "data": {
+              "deadband_abs": "Totband (absolut)",
+              "deadband_pct": "Totband (% des Bereichs)",
+              "cyclic_s": "Zyklisches Intervall"
+            },
+            "data_description": {
+              "deadband_abs": "Kleinere Änderungen werden nicht spontan gesendet. In übertragenen Einheiten.",
+              "deadband_pct": "Bezogen auf Bereichsminimum und -maximum (Abschnitt Skalierung).",
+              "cyclic_s": "Wert regelmäßig mit Ursache 1 senden, in Sekunden. 0 oder leer: aus."
+            }
+          },
+          "scaling": {
+            "name": "Skalierung",
+            "data": {
+              "scale": "Faktor",
+              "offset": "Offset",
+              "range_min": "Bereichsminimum",
+              "range_max": "Bereichsmaximum"
+            },
+            "data_description": {
+              "scale": "Überwachung: IEC-Wert = HA-Wert × Faktor + Offset. Sollwerte umgekehrt.",
+              "offset": "Wird nach dem Faktor addiert.",
+              "range_min": "Für das prozentuale Totband und normierte Werte.",
+              "range_max": "Für das prozentuale Totband und normierte Werte."
+            }
+          },
+          "advanced": {
+            "name": "Erweitert",
+            "data": {
+              "attribute": "Attribut",
+              "entity_id": "Entität"
+            },
+            "data_description": {
+              "attribute": "Dieses Attribut statt des Entitätszustands verwenden.",
+              "entity_id": "Den Datenpunkt einer anderen Entität zuordnen."
+            }
+          }
+        }
+      },
+      "addresses": {
+        "title": "Adress- und Standardeinstellungen",
+        "description": "Gilt nur für neue Datenpunkte; bestehende behalten ihre Adressen. Kein Neuladen nötig.",
+        "data": {
+          "ioa_start_status": "Start-IOA Meldungen",
+          "ioa_start_measured": "Start-IOA Messwerte",
+          "ioa_start_command": "Start-IOA Befehle",
+          "ioa_start_setpoint": "Start-IOA Sollwerte",
+          "measured_format": "Format der Messwerte",
+          "default_timestamp": "Zeitstempel für spontane Änderungen"
+        },
+        "data_description": {
+          "ioa_start_status": "Einzel- und Doppelmeldungen erhalten ab hier die nächste freie IOA.",
+          "ioa_start_measured": "Messwerte erhalten ab hier die nächste freie IOA.",
+          "ioa_start_command": "Einzel-, Doppel- und Stufenstellbefehle.",
+          "ioa_start_setpoint": "Sollwertbefehle.",
+          "measured_format": "Sollwerte verwenden das passende Format.",
+          "default_timestamp": "Neue Meldungen und Messwerte senden Änderungen mit Zeitstempel."
         }
       },
       "settings": {
@@ -63,58 +236,6 @@
           "local_time": "Aus: UTC. Ein: Zeitzone von Home Assistant mit Sommerzeit-Bit."
         }
       },
-      "add_point": {
-        "title": "Datenpunkt hinzufügen",
-        "data": {
-          "type_id": "Typ"
-        }
-      },
-      "edit_point": {
-        "title": "Datenpunkt bearbeiten",
-        "data": {
-          "ioa": "Datenpunkt"
-        }
-      },
-      "point": {
-        "title": "Datenpunkt",
-        "description": "Typ: {type_id}",
-        "data": {
-          "ioa": "Informationsobjektadresse (IOA)",
-          "entity_id": "Entität",
-          "attribute": "Attribut (statt Zustand)",
-          "timestamp": "Spontane Änderungen mit Zeitstempel senden",
-          "invert": "Invertieren",
-          "scale": "Skalierung",
-          "offset": "Offset",
-          "deadband_abs": "Totzone (absolut)",
-          "deadband_pct": "Totzone (% des Bereichs)",
-          "range_min": "Bereich Minimum",
-          "range_max": "Bereich Maximum",
-          "cyclic_s": "Zyklisches Intervall (s, 0 = aus)",
-          "select_before_operate": "Anwählen vor Ausführen (SbO)",
-          "act_term": "Aktivierungsende senden",
-          "feedback_ioa": "IOA der Rückmeldung",
-          "service_on": "Service für EIN / HÖHER",
-          "service_off": "Service für AUS / TIEFER",
-          "service": "Service",
-          "service_data": "Zusätzliche Service-Daten",
-          "value_key": "Schlüssel für den Wert in den Service-Daten"
-        },
-        "data_description": {
-          "attribute": "Leer lassen, um den Zustand der Entität zu verwenden.",
-          "scale": "Melden: IEC-Wert = HA-Wert × Skalierung + Offset. Sollwerte rechnen umgekehrt.",
-          "deadband_abs": "In übertragenen Einheiten. Leer: jede Änderung wird gesendet.",
-          "service_on": "\"domain.service\" oder nur \"service\" der Domain der Entität. Leer: Standard der Domain (z. B. turn_on, open_cover).",
-          "service": "Leer: set_value oder set_temperature, je nach Domain.",
-          "feedback_ioa": "Die nächste Änderung dieses Meldepunkts nach einem Befehl wird mit Ursache 11 gesendet."
-        }
-      },
-      "delete_point": {
-        "title": "Datenpunkte löschen",
-        "data": {
-          "ioa": "Datenpunkte"
-        }
-      },
       "import_points": {
         "title": "Datenpunkte importieren",
         "description": "Die Datei wird zuerst vollständig geprüft; ist eine Zeile ungültig, wird nichts geändert.",
@@ -143,11 +264,16 @@
       "invalid_point": "Ungültiger Datenpunkt: {error}",
       "duplicate_ioa": "Diese IOA ist bereits vergeben.",
       "import_failed": "Import fehlgeschlagen, nichts geändert:\n{errors}",
-      "export_failed": "Export fehlgeschlagen: {error}"
+      "export_failed": "Export fehlgeschlagen: {error}",
+      "no_entities": "Wähle mindestens eine Entität, ein Gerät oder einen Bereich.",
+      "nothing_to_add": "Keine der gewählten Entitäten lässt sich automatisch zuordnen (schon zugeordnet, nicht numerisch oder nicht unterstützt).",
+      "nothing_selected": "Wähle eine Entität oder einen Datenpunkt.",
+      "unknown_service": "Unbekannter Dienst: {error}"
     },
     "abort": {
       "no_points": "Es gibt noch keine Datenpunkte.",
-      "export_done": "{count} Datenpunkte nach {path} exportiert."
+      "export_done": "{count} Datenpunkte nach {path} exportiert.",
+      "save_failed": "Die Datenpunkte konnten nicht gespeichert werden: {error}"
     }
   },
   "selector": {
@@ -164,6 +290,13 @@
         "c_se_na_1": "Sollwert, normiert (C_SE_NA_1)",
         "c_se_nb_1": "Sollwert, skaliert (C_SE_NB_1)",
         "c_se_nc_1": "Sollwert, Gleitkomma (C_SE_NC_1)"
+      }
+    },
+    "skip_reason": {
+      "options": {
+        "unsupported": "nicht unterstützt",
+        "not_numeric": "nicht numerisch, übersprungen",
+        "mapped": "schon zugeordnet"
       }
     }
   },
